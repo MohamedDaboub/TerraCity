@@ -1,35 +1,38 @@
-# PROGRESS.md — Refonte Monde Continu PBR/GLB & Multi-Maps
+# PROGRESS.md — Grande Métropole Côtière Réaliste (TerraCity Idle)
 
 > Sauvegarde continue après chaque étape (`npm run build` + `git commit`).
 
-## Phases précédentes (livrées)
-- [x] Socle Hub `src/core/` (`walletStore.ts`, `AdManager.ts`, `gamesList.ts`)
-- [x] Moteur Tycoon complet (9 infrastructures, cycles, Managers, Spécialistes ×1,5–×20, Recherche, Missions, Daily 7 j)
-- [x] UI mobile tactile 5 onglets (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`)
+## Étape 1 — Moteur 12 secteurs, 6 paliers visuels, Modules & Électricité (MW)
+- [x] Catalogue élargi à **12 secteurs jouables** (`residential`, `commercial`, `business`, `defense`, `dam`, `energy`, `station`, `airport`, `port`, `hospital`, `research`, `cityhall`)
+- [x] 12 Managers dédiés (`config/managers.ts`)
+- [x] **6 paliers visuels** (`0`, `1–9`, `10–24`, `25–49`, `50–99`, `100+` Méga-structure)
+- [x] **Sous-améliorations internes (Modules 0→10)** par bâtiment (`config/modules.ts`)
+- [x] Ressource **Électricité (MW)** (`getPowerGridStats` + bonus vente surplus + pénalité déficit)
+- [x] Store Zustand `v4` avec migration douce `v3/v2/v1` et `upgradeModule`
+- [x] `npm run build` + commit Git
 
-## Mise à jour 3D Réaliste — Étape 1 : Architecture Multi-Maps
-- [x] Registre `src/games/terracity/maps/mapsRegistry.ts` (3 cartes : Vallée, Baie Industrielle, Plateau Stratégique)
-- [x] Refactor store Zustand `useCityStore.ts` (`v3` : sauvegarde indépendante par map, migration v2/v1, Spécialistes/Hub/Recherches partagés)
-- [x] Bonus régionaux branchés dans `formulas.ts`, `TopHud.tsx`, `BuildingsPage.tsx`, `BuildingQuickCard.tsx`, `ResearchPage.tsx`
-- [x] Modal sélecteur **Monde / Cartes** (`MapsModal.tsx`) + bouton dans `TopHud.tsx`
+## Étape 2 — Géographie continue `640×640` (Montagnes → Barrage → Mer → Ville en Face → Pont suspendu)
+- [ ] Terrain continu `640×640` (montagnes nord, retenue d'eau surélevée, vallée fluviale, grande mer ouverte au sud)
+- [ ] Barrage hydroélectrique arqué avec déversoirs animés & pylônes haute tension
+- [ ] Front de mer aménagé (promenade, plage/digue rocheuse, lampadaires côtiers, marina)
+- [ ] Ville en face / île métropole avec skyline évolutive, phare, quais + Grand Pont Suspendu + ferries animés
 
-## Mise à jour 3D Réaliste — Étape 2 : Terrain continu 440×440, PBR, Ciel & Eau
-- [x] Terrain continu 440×440 sans bord visible + montagnes/collines d'horizon (`TerrainWorld.tsx`)
-- [x] Forêts denses instanciées (`InstancedMesh`, 60 FPS mobile)
-- [x] Textures PBR procédurales HD (`pbrTextures.ts` : herbe, asphalte marqué, béton, façades vitrées, piste aéroport, normal map eau)
-- [x] `<Sky />` physique, `<Environment>` procédural HDRI Lightformers (0 réseau externe), `fogExp2` exponentiel
+## Étape 3 — Réseau routier & ferroviaire 100 % continu
+- [ ] Quadrillage d'avenues continues + ronds-points + passages piétons + tunnels sous montagnes (0 route coupée)
+- [ ] Trafic `InstancedMesh` (voitures, bus, camions) roulant sur tout le réseau + pont suspendu
+- [ ] Double voie ferrée continue avec traverses, caténaires, viaduc rivière & tunnels + train articulé 5 wagons Régional → TGV avec arrêt en gare
 
-## Mise à jour 3D Réaliste — Étape 3 : Caméra tactile `MapControls`
-- [x] `MapControls` fluide (pan 1 doigt, zoom/rotation 2 doigts, zoom large `18..116`, recentrage auto au changement de map)
-- [x] Limites strictes anti-bord (`target ±38/±34`, `camera ±126` sur terrain `±220` + `fogExp2`)
+## Étape 4 — 12 Bâtiments PBR × 6 paliers, Grand Aéroport & Densification urbaine
+- [ ] 12 bâtiments architecturaux PBR réalistes évoluant visuellement sur 6 paliers (`0..5`)
+- [ ] Grand Aéroport International (piste longue + 2e piste, taxiways, terminal jetbridges, tour radar, avions parqués + cycle roulage/décollage/atterrissage)
+- [ ] Parc Éolien Offshore tournant en mer (`energy`)
+- [ ] Densification urbaine automatique (`InstancedMesh` : maisons → immeubles haussmanniens → tours vitrées)
 
-## Mise à jour 3D Réaliste — Étape 4 : Pipeline `.glb`/Draco & Bâtiments PBR réalistes
-- [x] `src/games/terracity/assets/modelsManifest.ts` + `src/games/terracity/scene/ModelLoader.tsx` (Draco + auto-normalisation `targetSize` / `y = 0`)
-- [x] 9 bâtiments architecturaux PBR réalistes par défaut (`RealisticBuildings.tsx`) + voitures/train/avion/cargo à l'échelle du monde
-- [x] `ASSETS_GUIDE.md` à la racine
+## Étape 5 — UI Modules internes & Compteur MW Électricité
+- [ ] Compteur **MW** (production/conso + badge surplus/alerte) dans `TopHud.tsx`
+- [ ] Section **Modules internes (0 → 10)** dans `BuildingQuickCard.tsx` et `BuildingsPage.tsx`
 
-## Mise à jour 3D Réaliste — Étape 5 : Vérification finale `390×844`
-- [x] Test zoom proche, dézoom complet & pan extrême (zéro bord de monde visible)
-- [x] Rendu réaliste eau/ciel/routes/bâtiments & bascule de map via **Monde / Cartes** (*Vallée de TerraCity* ↔ *Baie Industrielle*, progression isolée et Hub/Spécialistes/PR partagés)
-- [x] Correctif QA critique : rotation Euler des routes Nord-Sud et du tablier de pont (`[-Math.PI / 2, 0, Math.PI / 2]`), routes prolongées à `WORLD_SIZE`, recul caméra portrait (`N14` et `N18` bien cadrés)
-- [x] `0` erreur console, `0` erreur réseau & `npm run build` vert
+## Étape 6 — Vérification navigateur `390×844`
+- [ ] 0 route ni rivière coupée dans l'herbe
+- [ ] Barrage, mer, pont suspendu, ville en face, grand aéroport, train & trafic visibles et animés
+- [ ] Compteur MW réagissant aux améliorations & `0` erreur console

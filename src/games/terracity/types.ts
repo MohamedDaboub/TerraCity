@@ -4,12 +4,15 @@ export type { MapId };
 
 export type BuildingId =
   | 'residential'
+  | 'business'
   | 'commercial'
   | 'defense'
-  | 'station'
-  | 'port'
-  | 'airport'
+  | 'dam'
   | 'energy'
+  | 'station'
+  | 'airport'
+  | 'port'
+  | 'hospital'
   | 'research'
   | 'cityhall';
 
@@ -22,8 +25,8 @@ export type BuildingCategory =
 
 export type BuyMode = 'x1' | 'x10' | 'max';
 
-/** Palier visuel 3D : 0 (terrain vide), 1 (Niv. 1-9), 2 (Niv. 10-24), 3 (Niv. 25+) */
-export type VisualTier = 0 | 1 | 2 | 3;
+/** 6 Paliers visuels 3D : 0 (vide), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100+ Méga-structure) */
+export type VisualTier = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type EraId = 1 | 2 | 3 | 4;
 
@@ -33,7 +36,7 @@ export type SpecialistRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export type BuildingLevels = Record<BuildingId, number>;
 export type BuildingBooleans = Record<BuildingId, boolean>;
-export type BuildingNumbers = Record<BuildingId, number>;
+export type BuildingModulesState = Record<BuildingId, Record<string, number>>;
 
 export interface EraTheme {
   skyTop: string;
@@ -68,6 +71,25 @@ export interface EraDefinition {
   theme: EraTheme;
 }
 
+export interface BuildingModuleDefinition {
+  id: string;
+  name: string;
+  description: string;
+  effectLabel: string;
+  baseCost: number;
+  growth: number;
+  maxLevel: number;
+  /** Effet par niveau */
+  incomePctPerLv?: number;
+  speedPctPerLv?: number;
+  mwPerLv?: number;
+  costReductionPctPerLv?: number;
+  defensePctPerLv?: number;
+  popPctPerLv?: number;
+  rpPctPerLv?: number;
+  commerceSynergyPctPerLv?: number;
+}
+
 export interface BuildingDefinition {
   id: BuildingId;
   name: string;
@@ -81,14 +103,14 @@ export interface BuildingDefinition {
   growth: number;
   basePayout: number;
   baseCycleSec: number;
-  energyRequired: number;
-  energyProvided: number;
+  /** Consommation de base en MW (0 si producteur) */
+  mwRequired: number;
+  /** Production de base en MW (0 si consommateur) */
+  mwProduced: number;
   position: [number, number, number];
   rotationY: number;
   footprint: [number, number];
-  /** Modèle `.glb` optionnel unique pour remplacer tout le bâtiment (voir ARCHITECTURE.md §5). */
   modelUrl?: string;
-  /** Modèles `.glb` optionnels par palier visuel (prioritaires sur `modelUrl`). */
   modelUrls?: Partial<Record<Exclude<VisualTier, 0>, string>>;
 }
 
@@ -156,12 +178,13 @@ export interface BulkCostResult {
 export interface CycleBreakdown {
   basePayout: number;
   milestoneMult: number;
+  moduleMult: number;
   specialistMult: number;
   defenseMult: number;
   researchMult: number;
   cityHallMult: number;
   transportMult: number;
-  energyPenaltyMult: number;
+  powerMult: number;
   adBoostMult: number;
   eventMult: number;
   totalMultiplier: number;
@@ -171,6 +194,15 @@ export interface CycleBreakdown {
   equivalentPerSec: number;
 }
 
+export interface PowerGridStats {
+  producedMw: number;
+  usedMw: number;
+  surplusMw: number;
+  deficit: boolean;
+  surplusBonusPerSec: number;
+  efficiencyMult: number;
+}
+
 export interface CityIncomeSummary {
   totalAutomatedPerSec: number;
   totalPotentialPerSec: number;
@@ -178,6 +210,7 @@ export interface CityIncomeSummary {
   energyProduced: number;
   energyUsed: number;
   energyDeficit: boolean;
+  power: PowerGridStats;
 }
 
 export interface BuildingCycleState {
@@ -240,6 +273,7 @@ export interface MapProgressSnapshot {
   totalEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
+  modules: BuildingModulesState;
   managersHired: BuildingBooleans;
   cycles: Record<BuildingId, BuildingCycleState>;
   highestEraUnlocked: EraId;
@@ -249,7 +283,6 @@ export interface MapProgressSnapshot {
   boostRemainingSec: number;
   boostTotalSec: number;
   lastSavedAt: number;
-  /** Affectations des spécialistes spécifiques à cette map (les spécialistes eux-mêmes sont partagés). */
   assignments: Record<string, { buildingId: BuildingId; slotIndex: 0 | 1 }>;
 }
 
@@ -258,7 +291,6 @@ export interface CitySaveData {
   activeMapId: MapId;
   unlockedMapIds: MapId[];
   mapsState: Record<MapId, MapProgressSnapshot>;
-  // Données partagées entre TOUTES les maps
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: ResearchNodeDefinition['id'][];
   claimedMissionIds: string[];
@@ -266,11 +298,12 @@ export interface CitySaveData {
   lastDailyClaimDate: string | null;
   totalPulls: number;
   adBoostsUsed: number;
-  // Champs miroir hérités (v2) pour compatibilité
+  // Champs miroir de la map active
   budget: number;
   totalEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
+  modules: BuildingModulesState;
   managersHired: BuildingBooleans;
   cycles: Record<BuildingId, BuildingCycleState>;
   highestEraUnlocked: EraId;

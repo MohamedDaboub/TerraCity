@@ -4,9 +4,11 @@ import {
   BUILDING_ORDER,
   INITIAL_BUILDING_LEVELS,
   INITIAL_CYCLE_STATES,
+  INITIAL_MODULES_STATE,
 } from '../config/buildings';
 import { MANAGERS } from '../config/managers';
 import { DAILY_REWARDS, MISSIONS } from '../config/missions';
+import { BUILDING_MODULES, getModuleUpgradeCost } from '../config/modules';
 import { RESEARCH_BY_ID } from '../config/research';
 import {
   getCashRecruitCost,
@@ -38,6 +40,7 @@ import type {
   BuildingCycleState,
   BuildingId,
   BuildingLevels,
+  BuildingModulesState,
   BuyMode,
   ChestRevealResult,
   CityEvent,
@@ -53,21 +56,27 @@ import type {
   SpecialistRarity,
 } from '../types';
 
-export const TERRACITY_SAVE_KEY = 'terracite_game_terracity_v3';
-const LEGACY_V2_KEY = 'terracite_game_terracity_v2';
-const LEGACY_V1_KEY = 'terracite_game_terracity_v1';
-const SAVE_VERSION = 3;
-const INITIAL_BUDGET = 140;
+export const TERRACITY_SAVE_KEY = 'terracite_game_terracity_v4';
+const LEGACY_KEYS = [
+  'terracite_game_terracity_v3',
+  'terracite_game_terracity_v2',
+  'terracite_game_terracity_v1',
+];
+const SAVE_VERSION = 4;
+const INITIAL_BUDGET = 160;
 const AUTO_SAVE_INTERVAL_SEC = 5;
 
 const INITIAL_MANAGERS: BuildingBooleans = {
   residential: false,
   commercial: false,
+  business: false,
   defense: false,
-  station: false,
-  port: false,
-  airport: false,
+  dam: false,
   energy: false,
+  station: false,
+  airport: false,
+  port: false,
+  hospital: false,
   research: false,
   cityhall: false,
 };
@@ -85,26 +94,25 @@ function makeGainId(): string {
 }
 
 function cloneInitialCycles(): Record<BuildingId, BuildingCycleState> {
-  return {
-    residential: { ...INITIAL_CYCLE_STATES.residential },
-    commercial: { ...INITIAL_CYCLE_STATES.commercial },
-    defense: { ...INITIAL_CYCLE_STATES.defense },
-    station: { ...INITIAL_CYCLE_STATES.station },
-    port: { ...INITIAL_CYCLE_STATES.port },
-    airport: { ...INITIAL_CYCLE_STATES.airport },
-    energy: { ...INITIAL_CYCLE_STATES.energy },
-    research: { ...INITIAL_CYCLE_STATES.research },
-    cityhall: { ...INITIAL_CYCLE_STATES.cityhall },
-  };
+  const out = {} as Record<BuildingId, BuildingCycleState>;
+  for (const id of BUILDING_ORDER) out[id] = { ...INITIAL_CYCLE_STATES[id] };
+  return out;
+}
+
+function cloneInitialModules(): BuildingModulesState {
+  const out = {} as BuildingModulesState;
+  for (const id of BUILDING_ORDER) out[id] = { ...INITIAL_MODULES_STATE[id] };
+  return out;
 }
 
 function createFreshMapSnapshot(mapId: MapId): MapProgressSnapshot {
   const def = getMapDefinition(mapId);
   return {
-    budget: def.startingBudget,
-    totalEarned: def.startingBudget,
+    budget: Math.max(INITIAL_BUDGET, def.startingBudget),
+    totalEarned: Math.max(INITIAL_BUDGET, def.startingBudget),
     researchPoints: 5,
     levels: { ...INITIAL_BUILDING_LEVELS },
+    modules: cloneInitialModules(),
     managersHired: { ...INITIAL_MANAGERS },
     cycles: cloneInitialCycles(),
     highestEraUnlocked: 1,
@@ -173,6 +181,7 @@ function sanitizeSnapshot(raw: Partial<MapProgressSnapshot> | undefined, mapId: 
   const levels: BuildingLevels = { ...INITIAL_BUILDING_LEVELS };
   const managersHired: BuildingBooleans = { ...INITIAL_MANAGERS };
   const cycles = cloneInitialCycles();
+  const modules = cloneInitialModules();
 
   for (const id of BUILDING_ORDER) {
     const lv = raw.levels?.[id];
@@ -188,13 +197,20 @@ function sanitizeSnapshot(raw: Partial<MapProgressSnapshot> | undefined, mapId: 
         readyToCollect: Boolean(cy.readyToCollect),
       };
     }
+    if (raw.modules?.[id] && typeof raw.modules[id] === 'object') {
+      modules[id] = { ...raw.modules[id] };
+    }
   }
+
+  // S'assurer que le barrage est au moins Niv. 1 sur les saves migrées pour éviter un blackout immédiat
+  if (levels.dam < 1) levels.dam = 1;
 
   return {
     budget: Math.max(0, raw.budget ?? base.budget),
     totalEarned: Math.max(0, raw.totalEarned ?? base.totalEarned),
     researchPoints: Math.max(0, raw.researchPoints ?? base.researchPoints),
     levels,
+    modules,
     managersHired,
     cycles,
     highestEraUnlocked:
@@ -203,7 +219,7 @@ function sanitizeSnapshot(raw: Partial<MapProgressSnapshot> | undefined, mapId: 
       raw.highestEraUnlocked === 3 ||
       raw.highestEraUnlocked === 4
         ? raw.highestEraUnlocked
-        : getEraForPopulation(getPopulation(levels, mapId)).id,
+        : getEraForPopulation(getPopulation(levels, mapId, modules)).id,
     totalPlayTimeSec: Math.max(0, raw.totalPlayTimeSec ?? 0),
     eventsHandled: Math.max(0, raw.eventsHandled ?? 0),
     boostMultiplier: raw.boostMultiplier === 2 || raw.boostMultiplier === 5 ? raw.boostMultiplier : 1,
@@ -216,63 +232,23 @@ function sanitizeSnapshot(raw: Partial<MapProgressSnapshot> | undefined, mapId: 
 
 function readSave(): CitySaveData | null {
   try {
-    const rawV3 = window.localStorage.getItem(TERRACITY_SAVE_KEY);
-    if (rawV3) {
-      const parsed = JSON.parse(rawV3) as Partial<CitySaveData>;
-      const activeMapId: MapId =
-        parsed.activeMapId && MAPS_REGISTRY[parsed.activeMapId] ? parsed.activeMapId : 'valley';
-      const unlockedMapIds: MapId[] = Array.isArray(parsed.unlockedMapIds)
-        ? Array.from(new Set(['valley' as MapId, ...parsed.unlockedMapIds.filter((id) => Boolean(MAPS_REGISTRY[id]))]))
-        : ['valley'];
+    const rawV4 = window.localStorage.getItem(TERRACITY_SAVE_KEY);
+    const legacyRaw = !rawV4
+      ? LEGACY_KEYS.map((k) => window.localStorage.getItem(k)).find(Boolean) ?? null
+      : null;
+    const raw = rawV4 ?? legacyRaw;
+    if (!raw) return null;
 
-      const mapsState: Record<MapId, MapProgressSnapshot> = {
-        valley: sanitizeSnapshot(parsed.mapsState?.valley, 'valley'),
-        bay: sanitizeSnapshot(parsed.mapsState?.bay, 'bay'),
-        plateau: sanitizeSnapshot(parsed.mapsState?.plateau, 'plateau'),
-      };
+    const parsed = JSON.parse(raw) as Partial<CitySaveData>;
+    const activeMapId: MapId =
+      parsed.activeMapId && MAPS_REGISTRY[parsed.activeMapId] ? parsed.activeMapId : 'valley';
+    const unlockedMapIds: MapId[] = Array.isArray(parsed.unlockedMapIds)
+      ? Array.from(new Set(['valley' as MapId, ...parsed.unlockedMapIds.filter((id) => Boolean(MAPS_REGISTRY[id]))]))
+      : ['valley'];
 
-      const specialists: Record<string, OwnedSpecialist> = {};
-      if (parsed.specialists && typeof parsed.specialists === 'object') {
-        for (const [id, entry] of Object.entries(parsed.specialists)) {
-          if (entry && SPECIALIST_BY_ID[id]) {
-            specialists[id] = {
-              id,
-              rank: Math.max(1, Math.floor(entry.rank ?? 1)),
-              copies: Math.max(0, Math.floor(entry.copies ?? 0)),
-              assignedBuildingId: entry.assignedBuildingId ?? null,
-              slotIndex: entry.slotIndex === 0 || entry.slotIndex === 1 ? entry.slotIndex : null,
-            };
-          }
-        }
-      }
-
-      const activeSnap = mapsState[activeMapId];
-      return {
-        version: SAVE_VERSION,
-        activeMapId,
-        unlockedMapIds,
-        mapsState,
-        specialists: Object.keys(specialists).length > 0 ? specialists : createStarterSpecialists(),
-        unlockedResearch: Array.isArray(parsed.unlockedResearch)
-          ? parsed.unlockedResearch.filter((id) => Boolean(RESEARCH_BY_ID[id]))
-          : [],
-        claimedMissionIds: Array.isArray(parsed.claimedMissionIds) ? parsed.claimedMissionIds : [],
-        dailyStreakDay: Math.max(0, parsed.dailyStreakDay ?? 0),
-        lastDailyClaimDate: parsed.lastDailyClaimDate ?? null,
-        totalPulls: Math.max(0, parsed.totalPulls ?? 0),
-        adBoostsUsed: Math.max(0, parsed.adBoostsUsed ?? 0),
-        ...activeSnap,
-      };
-    }
-
-    // Migration douce depuis v2 ou v1 vers v3 (Multi-Maps)
-    const legacyRaw =
-      window.localStorage.getItem(LEGACY_V2_KEY) ?? window.localStorage.getItem(LEGACY_V1_KEY);
-    if (!legacyRaw) return null;
-    const legacy = JSON.parse(legacyRaw) as Partial<CitySaveData>;
     const specialists: Record<string, OwnedSpecialist> = {};
-    if (legacy.specialists && typeof legacy.specialists === 'object') {
-      for (const [id, entry] of Object.entries(legacy.specialists)) {
+    if (parsed.specialists && typeof parsed.specialists === 'object') {
+      for (const [id, entry] of Object.entries(parsed.specialists)) {
         if (entry && SPECIALIST_BY_ID[id]) {
           specialists[id] = {
             id,
@@ -284,45 +260,48 @@ function readSave(): CitySaveData | null {
         }
       }
     }
-    const valleySnap = sanitizeSnapshot(
-      {
-        budget: legacy.budget,
-        totalEarned: legacy.totalEarned,
-        researchPoints: legacy.researchPoints,
-        levels: legacy.levels,
-        managersHired: legacy.managersHired,
-        cycles: legacy.cycles,
-        highestEraUnlocked: legacy.highestEraUnlocked,
-        totalPlayTimeSec: legacy.totalPlayTimeSec,
-        eventsHandled: legacy.eventsHandled,
-        boostMultiplier: legacy.boostMultiplier,
-        boostRemainingSec: legacy.boostRemainingSec,
-        boostTotalSec: legacy.boostTotalSec,
-        lastSavedAt: legacy.lastSavedAt,
-        assignments: extractAssignments(specialists),
-      },
-      'valley'
-    );
-    const mapsState: Record<MapId, MapProgressSnapshot> = {
-      valley: valleySnap,
-      bay: createFreshMapSnapshot('bay'),
-      plateau: createFreshMapSnapshot('plateau'),
-    };
+
+    const mapsState: Record<MapId, MapProgressSnapshot> = parsed.mapsState
+      ? {
+          valley: sanitizeSnapshot(parsed.mapsState.valley, 'valley'),
+          bay: sanitizeSnapshot(parsed.mapsState.bay, 'bay'),
+          plateau: sanitizeSnapshot(parsed.mapsState.plateau, 'plateau'),
+        }
+      : {
+          valley: sanitizeSnapshot(
+            {
+              budget: parsed.budget,
+              totalEarned: parsed.totalEarned,
+              researchPoints: parsed.researchPoints,
+              levels: parsed.levels,
+              managersHired: parsed.managersHired,
+              cycles: parsed.cycles,
+              highestEraUnlocked: parsed.highestEraUnlocked,
+              lastSavedAt: parsed.lastSavedAt,
+              assignments: extractAssignments(specialists),
+            },
+            'valley'
+          ),
+          bay: createFreshMapSnapshot('bay'),
+          plateau: createFreshMapSnapshot('plateau'),
+        };
+
+    const activeSnap = mapsState[activeMapId];
     return {
       version: SAVE_VERSION,
-      activeMapId: 'valley',
-      unlockedMapIds: ['valley'],
+      activeMapId,
+      unlockedMapIds,
       mapsState,
       specialists: Object.keys(specialists).length > 0 ? specialists : createStarterSpecialists(),
-      unlockedResearch: Array.isArray(legacy.unlockedResearch)
-        ? legacy.unlockedResearch.filter((id) => Boolean(RESEARCH_BY_ID[id]))
+      unlockedResearch: Array.isArray(parsed.unlockedResearch)
+        ? parsed.unlockedResearch.filter((id) => Boolean(RESEARCH_BY_ID[id]))
         : [],
-      claimedMissionIds: Array.isArray(legacy.claimedMissionIds) ? legacy.claimedMissionIds : [],
-      dailyStreakDay: Math.max(0, legacy.dailyStreakDay ?? 0),
-      lastDailyClaimDate: legacy.lastDailyClaimDate ?? null,
-      totalPulls: Math.max(0, legacy.totalPulls ?? 0),
-      adBoostsUsed: Math.max(0, legacy.adBoostsUsed ?? 0),
-      ...valleySnap,
+      claimedMissionIds: Array.isArray(parsed.claimedMissionIds) ? parsed.claimedMissionIds : [],
+      dailyStreakDay: Math.max(0, parsed.dailyStreakDay ?? 0),
+      lastDailyClaimDate: parsed.lastDailyClaimDate ?? null,
+      totalPulls: Math.max(0, parsed.totalPulls ?? 0),
+      adBoostsUsed: Math.max(0, parsed.adBoostsUsed ?? 0),
+      ...activeSnap,
     };
   } catch {
     return null;
@@ -333,21 +312,20 @@ function writeSave(state: CitySaveData): void {
   try {
     window.localStorage.setItem(TERRACITY_SAVE_KEY, JSON.stringify(state));
   } catch {
-    // Stockage saturé : ne pas bloquer la boucle de jeu
+    // Stockage plein
   }
 }
 
 interface CityStoreState {
-  // Multi-Maps
   activeMapId: MapId;
   unlockedMapIds: MapId[];
   mapsState: Record<MapId, MapProgressSnapshot>;
 
-  // État miroir de la map active (100 % compatible avec les 5 pages UI)
   budget: number;
   totalEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
+  modules: BuildingModulesState;
   managersHired: BuildingBooleans;
   cycles: Record<BuildingId, BuildingCycleState>;
   highestEraUnlocked: EraId;
@@ -357,7 +335,6 @@ interface CityStoreState {
   boostRemainingSec: number;
   boostTotalSec: number;
 
-  // Données partagées entre toutes les maps
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: ResearchNodeDefinition['id'][];
   claimedMissionIds: string[];
@@ -366,7 +343,6 @@ interface CityStoreState {
   totalPulls: number;
   adBoostsUsed: number;
 
-  // État UI transitoire
   hydrated: boolean;
   activeTab: NavTab;
   selectedBuildingId: BuildingId | null;
@@ -387,7 +363,6 @@ interface CityStoreState {
   lastTappedAt: number;
   isAdLoading: boolean;
 
-  // Actions
   hydrate: () => void;
   persistNow: () => void;
   setActiveTab: (tab: NavTab) => void;
@@ -410,6 +385,7 @@ interface CityStoreState {
   interactBuilding: (id: BuildingId, screenX?: number, screenY?: number) => void;
   collectOrStartBuilding: (id: BuildingId, screenX?: number, screenY?: number) => boolean;
   upgradeBuilding: (id: BuildingId, screenX?: number, screenY?: number) => boolean;
+  upgradeModule: (buildingId: BuildingId, moduleId: string) => boolean;
   hireManager: (buildingId: BuildingId) => boolean;
   recruitSpecialistWithCash: () => ChestRevealResult | null;
   recruitSpecialistWithAd: () => Promise<ChestRevealResult | null>;
@@ -434,6 +410,7 @@ function buildActiveSnapshot(state: CityStoreState): MapProgressSnapshot {
     totalEarned: state.totalEarned,
     researchPoints: state.researchPoints,
     levels: state.levels,
+    modules: state.modules,
     managersHired: state.managersHired,
     cycles: state.cycles,
     highestEraUnlocked: state.highestEraUnlocked,
@@ -449,15 +426,11 @@ function buildActiveSnapshot(state: CityStoreState): MapProgressSnapshot {
 
 function toSaveData(state: CityStoreState): CitySaveData {
   const activeSnap = buildActiveSnapshot(state);
-  const mapsState: Record<MapId, MapProgressSnapshot> = {
-    ...state.mapsState,
-    [state.activeMapId]: activeSnap,
-  };
   return {
     version: SAVE_VERSION,
     activeMapId: state.activeMapId,
     unlockedMapIds: state.unlockedMapIds,
-    mapsState,
+    mapsState: { ...state.mapsState, [state.activeMapId]: activeSnap },
     specialists: state.specialists,
     unlockedResearch: state.unlockedResearch,
     claimedMissionIds: state.claimedMissionIds,
@@ -476,23 +449,15 @@ function grantSpecialist(
 ): { next: Record<string, OwnedSpecialist>; reveal: ChestRevealResult } {
   const rolled = rollSpecialist(minRarity);
   const existing = current[rolled.id];
-
   if (!existing) {
     return {
       next: {
         ...current,
-        [rolled.id]: {
-          id: rolled.id,
-          rank: 1,
-          copies: 0,
-          assignedBuildingId: null,
-          slotIndex: null,
-        },
+        [rolled.id]: { id: rolled.id, rank: 1, copies: 0, assignedBuildingId: null, slotIndex: null },
       },
       reveal: { specialistId: rolled.id, isDuplicate: false, newRank: 1, sourceLabel },
     };
   }
-
   let rank = existing.rank;
   let copies = existing.copies + 1;
   const needed = getCopiesForNextRank(rank);
@@ -500,7 +465,6 @@ function grantSpecialist(
     copies -= needed;
     rank += 1;
   }
-
   return {
     next: { ...current, [rolled.id]: { ...existing, rank, copies } },
     reveal: { specialistId: rolled.id, isDuplicate: true, newRank: rank, sourceLabel },
@@ -513,11 +477,11 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
   activeMapId: 'valley',
   unlockedMapIds: ['valley'],
   mapsState: initialMaps,
-
   budget: INITIAL_BUDGET,
   totalEarned: INITIAL_BUDGET,
   researchPoints: 5,
   levels: { ...INITIAL_BUILDING_LEVELS },
+  modules: cloneInitialModules(),
   managersHired: { ...INITIAL_MANAGERS },
   cycles: cloneInitialCycles(),
   highestEraUnlocked: 1,
@@ -569,6 +533,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const hydratedSpecialists = applyAssignments(saved.specialists, activeSnap.assignments);
     const offlineReport = calculateOfflineReport({
       levels: activeSnap.levels,
+      modules: activeSnap.modules,
       managersHired: activeSnap.managersHired,
       specialists: hydratedSpecialists,
       unlockedResearch: saved.unlockedResearch,
@@ -587,6 +552,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       totalEarned: activeSnap.totalEarned,
       researchPoints: activeSnap.researchPoints,
       levels: activeSnap.levels,
+      modules: activeSnap.modules,
       managersHired: activeSnap.managersHired,
       cycles: activeSnap.cycles,
       highestEraUnlocked: activeSnap.highestEraUnlocked,
@@ -608,7 +574,6 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
   },
 
   persistNow: () => writeSave(toSaveData(get())),
-
   setActiveTab: (tab) => set({ activeTab: tab }),
   selectBuilding: (id) => set({ selectedBuildingId: id }),
   setCategory: (category) => set({ activeCategory: category }),
@@ -631,10 +596,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
           : state.mapsState[def.unlockEraRequired.mapId].highestEraUnlocked;
       if (reqMap >= def.unlockEraRequired.eraId) return true;
     }
-    if (def.unlockHubCost && useWalletStore.getState().canAfford(def.unlockHubCost)) {
-      return true;
-    }
-    return false;
+    return Boolean(def.unlockHubCost && useWalletStore.getState().canAfford(def.unlockHubCost));
   },
 
   unlockMapWithHub: (mapId) => {
@@ -642,9 +604,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     if (state.unlockedMapIds.includes(mapId)) return true;
     const def = getMapDefinition(mapId);
     if (def.comingSoon || !def.unlockHubCost) return false;
-    if (!useWalletStore.getState().spendCoins(def.unlockHubCost, `Déblocage : ${def.name}`)) {
-      return false;
-    }
+    if (!useWalletStore.getState().spendCoins(def.unlockHubCost, `Déblocage : ${def.name}`)) return false;
     set({ unlockedMapIds: [...state.unlockedMapIds, mapId] });
     writeSave(toSaveData(get()));
     return true;
@@ -662,13 +622,13 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const def = getMapDefinition(mapId);
     if (def.comingSoon) return false;
     if (!state.unlockedMapIds.includes(mapId)) {
-      if (
+      const eraOk =
         def.unlockEraRequired &&
         (def.unlockEraRequired.mapId === state.activeMapId
           ? state.highestEraUnlocked
           : state.mapsState[def.unlockEraRequired.mapId].highestEraUnlocked) >=
-          def.unlockEraRequired.eraId
-      ) {
+          def.unlockEraRequired.eraId;
+      if (eraOk) {
         set({ unlockedMapIds: [...state.unlockedMapIds, mapId] });
       } else {
         return false;
@@ -679,13 +639,11 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       return true;
     }
 
-    // Sauvegarde l'état de la carte actuelle
     const savedCurrent = buildActiveSnapshot(state);
     const nextMapsState: Record<MapId, MapProgressSnapshot> = {
       ...state.mapsState,
       [state.activeMapId]: savedCurrent,
     };
-
     const targetSnap = nextMapsState[mapId] ?? createFreshMapSnapshot(mapId);
     const syncedSpecialists = applyAssignments(state.specialists, targetSnap.assignments);
 
@@ -696,6 +654,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       totalEarned: targetSnap.totalEarned,
       researchPoints: targetSnap.researchPoints,
       levels: targetSnap.levels,
+      modules: targetSnap.modules,
       managersHired: targetSnap.managersHired,
       cycles: targetSnap.cycles,
       highestEraUnlocked: targetSnap.highestEraUnlocked,
@@ -716,26 +675,32 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
 
   pushFloatingGain: (text, x, y, tone) => {
     const id = makeGainId();
-    set((state) => ({
-      floatingGains: [...state.floatingGains.slice(-12), { id, text, x, y, tone }],
-    }));
+    set((state) => ({ floatingGains: [...state.floatingGains.slice(-12), { id, text, x, y, tone }] }));
   },
 
   removeFloatingGain: (id) =>
-    set((state) => ({
-      floatingGains: state.floatingGains.filter((g) => g.id !== id),
-    })),
+    set((state) => ({ floatingGains: state.floatingGains.filter((g) => g.id !== id) })),
 
   tick: (dtSec) => {
     const dt = Math.min(Math.max(0, dtSec), 5);
     if (dt <= 0) return;
-
     const state = get();
-    const activeBoostMult: 1 | 2 | 5 =
-      state.boostRemainingSec > 0 ? state.boostMultiplier : 1;
+    const activeBoostMult: 1 | 2 | 5 = state.boostRemainingSec > 0 ? state.boostMultiplier : 1;
     const eventMult = state.activeEvent?.incomeMultiplier ?? 1;
 
-    let cashGained = 0;
+    const summary = getCityIncomeSummary({
+      levels: state.levels,
+      modules: state.modules,
+      managersHired: state.managersHired,
+      specialists: state.specialists,
+      unlockedResearch: state.unlockedResearch,
+      boostMultiplier: activeBoostMult,
+      eventIncomeMultiplier: eventMult,
+      mapId: state.activeMapId,
+    });
+
+    // Vente continue du surplus électrique (MW > 0)
+    let cashGained = summary.power.surplusBonusPerSec * activeBoostMult * dt;
     let rpGained = 0;
     let cyclesChanged = false;
     const nextCycles: Record<BuildingId, BuildingCycleState> = { ...state.cycles };
@@ -744,12 +709,12 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       if (state.levels[id] <= 0) continue;
       const cur = nextCycles[id];
       const hasManager = state.managersHired[id];
-
       if (!hasManager && (cur.readyToCollect || !cur.isRunning)) continue;
 
       const breakdown = getBuildingCycleBreakdown({
         buildingId: id,
         levels: state.levels,
+        modules: state.modules,
         specialists: state.specialists,
         unlockedResearch: state.unlockedResearch,
         boostMultiplier: activeBoostMult,
@@ -776,7 +741,6 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
 
     const nextBoostRemaining = Math.max(0, state.boostRemainingSec - dt);
     const nextBoostMult: 1 | 2 | 5 = nextBoostRemaining > 0 ? state.boostMultiplier : 1;
-
     let nextEvent = state.activeEvent;
     let nextEventCountdown = state.nextEventInSec - dt;
     let nextEventsHandled = state.eventsHandled;
@@ -787,16 +751,8 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     }
 
     if (!nextEvent && nextEventCountdown <= 0) {
-      const defPct = getDefensePercent(state.levels);
-      const refRate = getCityIncomeSummary({
-        levels: state.levels,
-        managersHired: state.managersHired,
-        specialists: state.specialists,
-        unlockedResearch: state.unlockedResearch,
-        boostMultiplier: nextBoostMult,
-        mapId: state.activeMapId,
-      }).totalPotentialPerSec;
-      const generated = generateRandomCityEvent(defPct, Math.max(6, refRate));
+      const defPct = getDefensePercent(state.levels, state.modules);
+      const generated = generateRandomCityEvent(defPct, Math.max(6, summary.totalPotentialPerSec));
       nextEvent = generated;
       nextEventCountdown = nextEventDelay();
       nextEventsHandled += 1;
@@ -839,33 +795,24 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       const breakdown = getBuildingCycleBreakdown({
         buildingId: id,
         levels: state.levels,
+        modules: state.modules,
         specialists: state.specialists,
         unlockedResearch: state.unlockedResearch,
         boostMultiplier: state.boostRemainingSec > 0 ? state.boostMultiplier : 1,
         eventIncomeMultiplier: state.activeEvent?.incomeMultiplier ?? 1,
         mapId: state.activeMapId,
       });
-
       set({
         budget: state.budget + breakdown.payoutPerCycle,
         totalEarned: state.totalEarned + breakdown.payoutPerCycle,
         researchPoints: state.researchPoints + breakdown.rpPerCycle,
-        cycles: {
-          ...state.cycles,
-          [id]: { progress: 0, isRunning: true, readyToCollect: false },
-        },
+        cycles: { ...state.cycles, [id]: { progress: 0, isRunning: true, readyToCollect: false } },
         lastTappedId: id,
         lastTappedAt: Date.now(),
       });
-
       get().pushFloatingGain(`+${formatMoney(breakdown.payoutPerCycle)}`, screenX, screenY, 'cash');
       if (breakdown.rpPerCycle > 0) {
-        get().pushFloatingGain(
-          `+${breakdown.rpPerCycle} PR`,
-          Math.min(86, screenX + 10),
-          Math.max(20, screenY - 6),
-          'rp'
-        );
+        get().pushFloatingGain(`+${breakdown.rpPerCycle} PR`, Math.min(86, screenX + 10), Math.max(20, screenY - 6), 'rp');
       }
       writeSave(toSaveData(get()));
       return true;
@@ -901,17 +848,16 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       state.levels,
       state.unlockedResearch,
       state.budget,
-      state.buyMode
+      state.buyMode,
+      state.modules
     );
     if (!bulk.canAfford || bulk.count <= 0) return false;
 
     const nextLevels: BuildingLevels = { ...state.levels, [id]: currentLevel + bulk.count };
     const nextCycles = { ...state.cycles };
-    if (currentLevel === 0) {
-      nextCycles[id] = { progress: 0, isRunning: true, readyToCollect: false };
-    }
+    if (currentLevel === 0) nextCycles[id] = { progress: 0, isRunning: true, readyToCollect: false };
 
-    const nextPop = getPopulation(nextLevels, state.activeMapId);
+    const nextPop = getPopulation(nextLevels, state.activeMapId, state.modules);
     const nextEra = getEraForPopulation(nextPop);
     let highestEraUnlocked = state.highestEraUnlocked;
     let celebration: EraCelebration | null = state.pendingEraCelebration;
@@ -940,13 +886,31 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       lastUpgradedId: id,
       lastUpgradedAt: Date.now(),
     });
+    get().pushFloatingGain(currentLevel === 0 ? 'Construit !' : `Niv. ${nextLevels[id]}`, screenX, screenY, 'hub');
+    writeSave(toSaveData(get()));
+    return true;
+  },
 
-    get().pushFloatingGain(
-      currentLevel === 0 ? 'Construit !' : `Niv. ${nextLevels[id]}`,
-      screenX,
-      screenY,
-      'hub'
-    );
+  upgradeModule: (buildingId, moduleId) => {
+    const state = get();
+    if (state.levels[buildingId] <= 0) return false;
+    const modDef = (BUILDING_MODULES[buildingId] ?? []).find((m) => m.id === moduleId);
+    if (!modDef) return false;
+    const curLv = state.modules[buildingId]?.[moduleId] ?? 0;
+    if (curLv >= modDef.maxLevel) return false;
+    const cost = getModuleUpgradeCost(modDef, curLv);
+    if (state.budget < cost) return false;
+
+    const nextModules: BuildingModulesState = {
+      ...state.modules,
+      [buildingId]: { ...state.modules[buildingId], [moduleId]: curLv + 1 },
+    };
+
+    set({
+      budget: state.budget - cost,
+      modules: nextModules,
+    });
+    get().pushFloatingGain(`${modDef.name} N${curLv + 1}`, 50, 38, 'defense');
     writeSave(toSaveData(get()));
     return true;
   },
@@ -956,7 +920,6 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     if (state.managersHired[buildingId] || state.levels[buildingId] <= 0) return false;
     const mgr = MANAGERS[buildingId];
     if (state.budget < mgr.hireCost) return false;
-
     set({
       budget: state.budget - mgr.hireCost,
       managersHired: { ...state.managersHired, [buildingId]: true },
@@ -978,17 +941,8 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const state = get();
     const cost = getCashRecruitCost(state.totalPulls);
     if (state.budget < cost) return null;
-    const { next, reveal } = grantSpecialist(
-      state.specialists,
-      'common',
-      'Recrutement Standard ($)'
-    );
-    set({
-      budget: state.budget - cost,
-      specialists: next,
-      totalPulls: state.totalPulls + 1,
-      pendingChestReveal: reveal,
-    });
+    const { next, reveal } = grantSpecialist(state.specialists, 'common', 'Recrutement Standard ($)');
+    set({ budget: state.budget - cost, specialists: next, totalPulls: state.totalPulls + 1, pendingChestReveal: reveal });
     writeSave(toSaveData(get()));
     return reveal;
   },
@@ -997,22 +951,11 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     if (get().isAdLoading) return null;
     set({ isAdLoading: true });
     try {
-      const res = await adManager.showRewarded(
-        'terracity_specialist_chest',
-        'Coffre Spécialiste (Rare+ garanti)'
-      );
+      const res = await adManager.showRewarded('terracity_specialist_chest', 'Coffre Spécialiste (Rare+ garanti)');
       if (!res.rewarded) return null;
       const state = get();
-      const { next, reveal } = grantSpecialist(
-        state.specialists,
-        'rare',
-        'Coffre Sponsorisé (Pub)'
-      );
-      set({
-        specialists: next,
-        totalPulls: state.totalPulls + 1,
-        pendingChestReveal: reveal,
-      });
+      const { next, reveal } = grantSpecialist(state.specialists, 'rare', 'Coffre Sponsorisé (Pub)');
+      set({ specialists: next, totalPulls: state.totalPulls + 1, pendingChestReveal: reveal });
       writeSave(toSaveData(get()));
       return reveal;
     } finally {
@@ -1021,10 +964,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
   },
 
   recruitSpecialistWithHubCoins: () => {
-    const spent = useWalletStore
-      .getState()
-      .spendCoins(HUB_EPIC_CHEST_COST, 'TerraCity : Coffre Épique');
-    if (!spent) return null;
+    if (!useWalletStore.getState().spendCoins(HUB_EPIC_CHEST_COST, 'TerraCity : Coffre Épique')) return null;
     const state = get();
     const { next, reveal } = grantSpecialist(state.specialists, 'epic', 'Coffre Épique (Hub)');
     set({ specialists: next, totalPulls: state.totalPulls + 1, pendingChestReveal: reveal });
@@ -1036,9 +976,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const state = get();
     const owned = state.specialists[specialistId];
     if (!owned) return false;
-    const unlockedSlots = getUnlockedSpecialistSlots(state.levels[buildingId], state.unlockedResearch);
-    if (slotIndex >= unlockedSlots) return false;
-
+    if (slotIndex >= getUnlockedSpecialistSlots(state.levels[buildingId], state.unlockedResearch)) return false;
     const next: Record<string, OwnedSpecialist> = { ...state.specialists };
     for (const [key, sp] of Object.entries(next)) {
       if (sp.assignedBuildingId === buildingId && sp.slotIndex === slotIndex && key !== specialistId) {
@@ -1056,10 +994,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const owned = state.specialists[specialistId];
     if (!owned) return;
     set({
-      specialists: {
-        ...state.specialists,
-        [specialistId]: { ...owned, assignedBuildingId: null, slotIndex: null },
-      },
+      specialists: { ...state.specialists, [specialistId]: { ...owned, assignedBuildingId: null, slotIndex: null } },
     });
     writeSave(toSaveData(get()));
   },
@@ -1070,10 +1005,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const node = RESEARCH_BY_ID[id];
     if (!node || (node.requires && !state.unlockedResearch.includes(node.requires))) return false;
     if (state.researchPoints < node.costRp) return false;
-    set({
-      researchPoints: state.researchPoints - node.costRp,
-      unlockedResearch: [...state.unlockedResearch, id],
-    });
+    set({ researchPoints: state.researchPoints - node.costRp, unlockedResearch: [...state.unlockedResearch, id] });
     get().pushFloatingGain(`${node.effectLabel} !`, 50, 36, 'rp');
     writeSave(toSaveData(get()));
     return true;
@@ -1082,24 +1014,15 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
   getMissionProgress: (missionId) => {
     const state = get();
     switch (missionId) {
-      case 'build_defense':
-        return state.levels.defense;
-      case 'hire_first_manager':
-        return BUILDING_ORDER.filter((id) => state.managersHired[id]).length;
-      case 'assign_specialist':
-        return Object.values(state.specialists).filter((s) => s.assignedBuildingId !== null).length;
-      case 'build_station':
-        return state.levels.station;
-      case 'reach_era_2':
-        return getPopulation(state.levels, state.activeMapId);
-      case 'build_port':
-        return state.levels.port;
-      case 'build_airport':
-        return state.levels.airport;
-      case 'use_ad_boost':
-        return state.adBoostsUsed;
-      default:
-        return 0;
+      case 'build_defense': return state.levels.defense;
+      case 'hire_first_manager': return BUILDING_ORDER.filter((id) => state.managersHired[id]).length;
+      case 'assign_specialist': return Object.values(state.specialists).filter((s) => s.assignedBuildingId !== null).length;
+      case 'build_station': return state.levels.station;
+      case 'reach_era_2': return getPopulation(state.levels, state.activeMapId, state.modules);
+      case 'build_port': return state.levels.port;
+      case 'build_airport': return state.levels.airport;
+      case 'use_ad_boost': return state.adBoostsUsed;
+      default: return 0;
     }
   },
 
@@ -1151,22 +1074,17 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     if (doubleWithAd) {
       set({ isAdLoading: true });
       try {
-        const res = await adManager.showRewarded(
-          'terracity_daily_x2',
-          'Doubler la récompense quotidienne'
-        );
+        const res = await adManager.showRewarded('terracity_daily_x2', 'Doubler la récompense quotidienne');
         if (res.rewarded) mult = 2;
       } finally {
         set({ isAdLoading: false });
       }
     }
-
     const state = get();
     const nextDay = (state.dailyStreakDay % DAILY_REWARDS.length) + 1;
     const reward = DAILY_REWARDS[nextDay - 1];
     const coins = reward.hubCoins * mult;
     useWalletStore.getState().addCoins(coins, `Récompense quotidienne (Jour ${nextDay})`);
-
     let specialists = state.specialists;
     let reveal: ChestRevealResult | null = state.pendingChestReveal;
     if (reward.freeChest) {
@@ -1174,13 +1092,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       specialists = res.next;
       reveal = res.reveal;
     }
-
-    set({
-      dailyStreakDay: nextDay,
-      lastDailyClaimDate: todayIsoDate(),
-      specialists,
-      pendingChestReveal: reveal,
-    });
+    set({ dailyStreakDay: nextDay, lastDailyClaimDate: todayIsoDate(), specialists, pendingChestReveal: reveal });
     get().pushFloatingGain(`+${coins} pièces Hub`, 50, 35, 'hub');
     writeSave(toSaveData(get()));
     return true;
@@ -1209,10 +1121,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
   },
 
   activateHubX5Boost: () => {
-    const ok = useWalletStore
-      .getState()
-      .spendCoins(HUB_X5_BOOST_COST, 'TerraCity : Boost ×5 (3 min)');
-    if (!ok) return false;
+    if (!useWalletStore.getState().spendCoins(HUB_X5_BOOST_COST, 'TerraCity : Boost ×5 (3 min)')) return false;
     set({
       boostMultiplier: 5,
       boostRemainingSec: HUB_X5_BOOST_DURATION_SEC,
@@ -1230,10 +1139,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     if (doubleWithAd) {
       set({ isAdLoading: true });
       try {
-        const res = await adManager.showRewarded(
-          'terracity_offline_x2',
-          'Doubler les gains hors-ligne'
-        );
+        const res = await adManager.showRewarded('terracity_offline_x2', 'Doubler les gains hors-ligne');
         if (res.rewarded) mult = 2;
       } finally {
         set({ isAdLoading: false });
@@ -1255,11 +1161,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     const state = get();
     const evt = state.activeEvent;
     if (!evt || !evt.canResolveEarly || state.budget < evt.resolveCost) return false;
-    set({
-      budget: state.budget - evt.resolveCost,
-      activeEvent: null,
-      eventsHandled: state.eventsHandled + 1,
-    });
+    set({ budget: state.budget - evt.resolveCost, activeEvent: null, eventsHandled: state.eventsHandled + 1 });
     get().pushFloatingGain('Sécurité rétablie', 50, 30, 'defense');
     writeSave(toSaveData(get()));
     return true;

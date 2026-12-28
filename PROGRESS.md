@@ -17,9 +17,9 @@
 - [x] Ville en face / île métropole avec skyline évolutive, phare, quais + Grand Pont Suspendu + ferries animés
 
 ## Étape 3 — Réseau routier & ferroviaire 100 % continu
-- [ ] Quadrillage d'avenues continues + ronds-points + passages piétons + tunnels sous montagnes (0 route coupée)
-- [ ] Trafic `InstancedMesh` (voitures, bus, camions) roulant sur tout le réseau + pont suspendu
-- [ ] Double voie ferrée continue avec traverses, caténaires, viaduc rivière & tunnels + train articulé 5 wagons Régional → TGV avec arrêt en gare
+- [x] Quadrillage d'avenues continues + ronds-points + ponts sur fleuve + tunnels sous montagnes (0 route coupée) (`InfrastructureNetwork.tsx`)
+- [x] Trafic `InstancedMesh` (voitures, bus, camions) roulant sur tout le réseau + pont suspendu
+- [x] Double voie ferrée continue avec traverses, caténaires, viaduc rivière & tunnels + train articulé 5 wagons Régional → TGV avec arrêt en gare
 
 ## Étape 4 — 12 Bâtiments PBR × 6 paliers, Grand Aéroport & Densification urbaine
 - [ ] 12 bâtiments architecturaux PBR réalistes évoluant visuellement sur 6 paliers (`0..5`)

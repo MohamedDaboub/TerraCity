@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ShieldAlert, X } from 'lucide-react';
 import { TerraCityScene } from '../scene';
 import { useCityStore } from '../store/useCityStore';
 import { BottomNavBar } from './BottomNavBar';
@@ -16,6 +17,7 @@ import { ResearchPage } from './pages/ResearchPage';
 import { ShopHubPage } from './pages/ShopHubPage';
 import { TeamPage } from './pages/TeamPage';
 import { TopHud } from './TopHud';
+import { VipOfferButton } from './VipOfferButton';
 
 const TICK_INTERVAL_MS = 200;
 
@@ -33,6 +35,8 @@ export function TerraCityGame() {
   const persistNow = useCityStore((s) => s.persistNow);
   const activeTab = useCityStore((s) => s.activeTab);
   const selectedBuildingId = useCityStore((s) => s.selectedBuildingId);
+  const integrityWarning = useCityStore((s) => s.integrityWarning);
+  const dismissIntegrityWarning = useCityStore((s) => s.dismissIntegrityWarning);
 
   useEffect(() => {
     hydrate();
@@ -79,10 +83,27 @@ export function TerraCityGame() {
         {/* HUD supérieur léger partagé sur toutes les pages */}
         <TopHud />
 
+        {/* Bannière discrète d'intégrité anti-triche */}
+        {integrityWarning && (
+          <div className="pointer-events-auto relative z-30 mx-2.5 mt-1.5 flex items-center gap-2 rounded-2xl border border-amber-400 bg-amber-50 px-3 py-1.5 text-[10.5px] font-bold text-amber-950 shadow-sm">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+            <span className="min-w-0 flex-1 leading-snug">{integrityWarning}</span>
+            <button
+              type="button"
+              onClick={dismissIntegrityWarning}
+              aria-label="Fermer l’avertissement"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200/70 text-amber-900"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {activeTab === 'map' ? (
           <div className="pointer-events-none relative flex-1">
             <EventToast />
             <MapSideButtons />
+            {!selectedBuildingId && <VipOfferButton />}
             {!selectedBuildingId && (
               <div className="pointer-events-none absolute bottom-2 left-3 z-10">
                 <span className="inline-flex items-center rounded-full border border-white/75 bg-[#FFFDF7]/90 px-3 py-1 text-[10px] font-bold text-[#334155] shadow-sm">

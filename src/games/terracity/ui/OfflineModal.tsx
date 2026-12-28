@@ -1,13 +1,21 @@
 import { Clock, FlaskConical, Play } from 'lucide-react';
 import { formatDurationFr, formatMoney } from '../engine/format';
+import { getMaxOfflineSeconds } from '../engine/formulas';
 import { useCityStore } from '../store/useCityStore';
 
 export function OfflineModal() {
   const report = useCityStore((s) => s.pendingOffline);
+  const researchLv = useCityStore((s) => s.levels.research);
+  const unlockedResearch = useCityStore((s) => s.unlockedResearch);
+  const unlockedPrestigePerks = useCityStore((s) => s.unlockedPrestigePerks);
   const isAdLoading = useCityStore((s) => s.isAdLoading);
   const claimOffline = useCityStore((s) => s.claimOffline);
 
   if (!report) return null;
+
+  const maxCapSec = unlockedPrestigePerks.includes('offline_6h')
+    ? Math.max(6 * 3600, getMaxOfflineSeconds(researchLv, unlockedResearch))
+    : getMaxOfflineSeconds(researchLv, unlockedResearch);
 
   return (
     <div
@@ -27,7 +35,11 @@ export function OfflineModal() {
         </h2>
         <p className="mt-1 text-xs text-[#5B687D]">
           {report.automatedCount} secteur(s) géré(s) pendant{' '}
-          <strong className="text-[#162235]">{formatDurationFr(report.cappedSec)}</strong>.
+          <strong className="text-[#162235]">{formatDurationFr(report.cappedSec)}</strong>{' '}
+          <span className="text-[10px] text-[#7D899C]">
+            (max {formatDurationFr(maxCapSec)})
+          </span>
+          .
         </p>
 
         <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 py-3">

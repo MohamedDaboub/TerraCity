@@ -19,10 +19,10 @@
 - [x] Écran **Prestige / Bourse** (`PrestigeView.tsx` dans l'onglet `Tech / Prestige` + pastille `BottomNavBar`)
 
 ## Étape 4 — 6 leviers Pubs, Investisseur VIP, Missions en chaîne & Docs
-- [ ] Bouton flottant **Investisseur VIP (Hélicoptère)** toutes les 3–4 min (`+15 min` revenus contre 1 Pub)
-- [ ] Bannière discrète d'avertissement anti-triche (`integrityWarning`)
-- [ ] Missions guidées en chaîne (`10` étapes jusqu'à `1,00 T $` & Prestige)
-- [ ] Mise à jour `ASSETS_GUIDE.md` (nomenclature `public/portraits/{id}.png`) et `CODEX_HANDOFF.md`
+- [x] Bouton flottant **Investisseur VIP (Hélicoptère)** toutes les 3–4 min (`+15 min` revenus contre 1 Pub)
+- [x] Bannière discrète d'avertissement anti-triche (`integrityWarning`) + cooldown `30 min` & `+2 h` dans `MapSideButtons` + plafond hors-ligne dans `OfflineModal`
+- [x] Missions guidées en chaîne (`10` étapes jusqu'à `1,00 T $` & Prestige)
+- [x] Mise à jour `ASSETS_GUIDE.md` (nomenclature `public/portraits/{id}.png`) et `CODEX_HANDOFF.md`
 
 ## Étape 5 — Vérification finale `390×844`
 - [ ] Portraits humains + cadres rareté + pouvoirs actifs fonctionnels

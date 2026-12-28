@@ -14,10 +14,11 @@ import {
 import { getMapDefinition, type MapBiomeConfig } from '../maps/mapsRegistry';
 import { useCityStore } from '../store/useCityStore';
 import { BuildingMesh } from './BuildingMesh';
-import { TerrainWorld } from './TerrainWorld';
-import { TransportSystems } from './TransportSystems';
+import { CoastalWorld } from './CoastalWorld';
+import { InfrastructureNetwork } from './InfrastructureNetwork';
+import { UrbanInfill } from './UrbanInfill';
 
-function sunPositionFromAngles(elevationDeg: number, azimuthDeg: number, dist = 140): [number, number, number] {
+function sunPositionFromAngles(elevationDeg: number, azimuthDeg: number, dist = 180): [number, number, number] {
   const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
   const theta = THREE.MathUtils.degToRad(azimuthDeg);
   return [
@@ -29,7 +30,7 @@ function sunPositionFromAngles(elevationDeg: number, azimuthDeg: number, dist = 
 
 function ProceduralSkyEnvironment({ biome }: { biome: MapBiomeConfig }) {
   const sunPos = useMemo(
-    () => sunPositionFromAngles(biome.sunElevation, biome.sunAzimuth, 120),
+    () => sunPositionFromAngles(biome.sunElevation, biome.sunAzimuth, 160),
     [biome.sunElevation, biome.sunAzimuth]
   );
 
@@ -44,48 +45,22 @@ function ProceduralSkyEnvironment({ biome }: { biome: MapBiomeConfig }) {
         mieDirectionalG={biome.skyMieDirectionalG}
       />
 
-      {/* Environment HDRI procédural sans dépendance réseau externe (100 % compatible offline APK) */}
       <Environment resolution={256} frames={1} environmentIntensity={biome.envIntensity}>
-        <Lightformer
-          form="ring"
-          intensity={1.5}
-          color={biome.hemiSky}
-          position={[0, 12, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={24}
-        />
-        <Lightformer
-          form="circle"
-          intensity={3.0}
-          color={biome.sunColor}
-          position={[sunPos[0] * 0.15, sunPos[1] * 0.15, sunPos[2] * 0.15]}
-          scale={8}
-        />
-        <Lightformer
-          form="rect"
-          intensity={0.7}
-          color={biome.grassBase}
-          position={[0, -6, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[30, 30, 1]}
-        />
+        <Lightformer form="ring" intensity={1.5} color={biome.hemiSky} position={[0, 12, 0]} rotation={[Math.PI / 2, 0, 0]} scale={24} />
+        <Lightformer form="circle" intensity={3.2} color={biome.sunColor} position={[sunPos[0] * 0.12, sunPos[1] * 0.12, sunPos[2] * 0.12]} scale={8} />
+        <Lightformer form="rect" intensity={0.65} color={biome.grassBase} position={[0, -6, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[32, 32, 1]} />
       </Environment>
 
-      {/* Brouillard exponentiel teinté horizon : aucun bord de monde visible */}
-      <fogExp2 attach="fog" args={[biome.fogColor, biome.fogDensity]} />
+      <fogExp2 attach="fog" args={[biome.fogColor, 0.0029]} />
     </>
   );
 }
 
-const TARGET_MAX_X = 38;
-const TARGET_MAX_Z = 34;
-const CAMERA_MAX_ABS = 126;
+const TARGET_MAX_X = 76;
+const TARGET_MAX_Z = 98;
+const TARGET_MIN_Z = -68;
+const CAMERA_MAX_ABS = 185;
 
-/**
- * Limites strictes anti-bord :
- * Le terrain mesure 440×440 (±220), et la caméra ne peut jamais dépasser ±126.
- * Combiné au brouillard exponentiel `fogExp2`, aucun bord de carte n'est jamais visible.
- */
 function CameraBoundsGuard({
   controlsRef,
   activeMapId,
@@ -96,8 +71,9 @@ function CameraBoundsGuard({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.target.set(0, 0, 2);
-    controls.object.position.set(66, 62, 92);
+    // Vue cinématique sud→nord : Mer & Pont Suspendu au premier plan, Ville au centre, Barrage & Montagnes au fond !
+    controls.target.set(0, 0, 6);
+    controls.object.position.set(62, 68, 124);
     controls.update();
   }, [activeMapId, controlsRef]);
 
@@ -105,13 +81,13 @@ function CameraBoundsGuard({
     const controls = controlsRef.current;
     if (!controls) return;
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, -TARGET_MAX_X, TARGET_MAX_X);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -TARGET_MAX_Z, TARGET_MAX_Z);
-    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 2);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, TARGET_MIN_Z, TARGET_MAX_Z);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 4);
 
     const cam = controls.object;
     cam.position.x = THREE.MathUtils.clamp(cam.position.x, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
     cam.position.z = THREE.MathUtils.clamp(cam.position.z, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
-    cam.position.y = Math.max(6, cam.position.y);
+    cam.position.y = Math.max(8, cam.position.y);
   });
   return null;
 }
@@ -120,6 +96,7 @@ function SceneContents() {
   const controlsRef = useRef<MapControlsImpl | null>(null);
   const activeMapId = useCityStore((s) => s.activeMapId);
   const levels = useCityStore((s) => s.levels);
+  const modules = useCityStore((s) => s.modules);
   const cycles = useCityStore((s) => s.cycles);
   const managersHired = useCityStore((s) => s.managersHired);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
@@ -133,13 +110,17 @@ function SceneContents() {
 
   const mapDef = getMapDefinition(activeMapId);
   const { biome } = mapDef;
-  const population = getPopulation(levels, activeMapId);
+  const population = getPopulation(levels, activeMapId, modules);
   const era = getEraForPopulation(population);
-  const defensePct = getDefensePercent(levels);
+  const defensePct = getDefensePercent(levels, modules);
   const bonusActive = isDefenseBonusActive(defensePct);
+  const isTgv =
+    levels.station >= 15 ||
+    (modules.station?.tgv_electrification ?? 0) >= 1 ||
+    hasResearch(unlockedResearch, 'train_express');
 
   const sunLightPos = useMemo(
-    () => sunPositionFromAngles(biome.sunElevation, biome.sunAzimuth, 72),
+    () => sunPositionFromAngles(biome.sunElevation, biome.sunAzimuth, 110),
     [biome.sunElevation, biome.sunAzimuth]
   );
 
@@ -147,52 +128,50 @@ function SceneContents() {
     <>
       <ProceduralSkyEnvironment biome={biome} />
 
-      {/* Éclairage physique directionnel calibré sur le centre-ville */}
-      <hemisphereLight
-        args={[biome.hemiSky, biome.hemiGround, biome.hemiIntensity]}
-      />
+      <hemisphereLight args={[biome.hemiSky, biome.hemiGround, biome.hemiIntensity]} />
       <directionalLight
         castShadow
         position={sunLightPos}
         intensity={biome.sunIntensity}
         color={biome.sunColor}
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-44}
-        shadow-camera-right={44}
-        shadow-camera-top={44}
-        shadow-camera-bottom={-44}
-        shadow-camera-near={10}
-        shadow-camera-far={180}
+        shadow-camera-left={-95}
+        shadow-camera-right={95}
+        shadow-camera-top={95}
+        shadow-camera-bottom={-95}
+        shadow-camera-near={15}
+        shadow-camera-far={260}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.05}
+        shadow-normalBias={0.06}
       />
-      <directionalLight position={[-50, 28, -45]} intensity={0.42} color="#B8D5F5" />
+      <directionalLight position={[-65, 36, -60]} intensity={0.42} color="#B8D5F5" />
 
-      {/* Plan invisible de désélection */}
       <mesh
-        position={[0, -0.1, 0]}
+        position={[0, -0.2, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
         onClick={() => selectBuilding(null)}
       >
-        <planeGeometry args={[420, 420]} />
+        <planeGeometry args={[620, 620]} />
         <meshBasicMaterial />
       </mesh>
 
-      {/* Monde continu 440×440 PBR, reliefs, montagnes, forêts instanciées, eau & routes */}
-      <TerrainWorld mapDef={mapDef} eraId={era.id} />
+      {/* Géographie côtière continue 640×640 : Montagnes → Retenue → Fleuve → Mer → Pont suspendu → Ville en face */}
+      <CoastalWorld biome={biome} eraId={era.id} />
 
-      {/* Véhicules 3D natifs à l'échelle du monde (voitures selon population, train, bateau, avion) */}
-      <TransportSystems
-        hasStation={levels.station > 0}
-        hasPort={levels.port > 0}
-        hasAirport={levels.airport > 0}
-        expressTech={hasResearch(unlockedResearch, 'train_express')}
+      {/* Réseau routier & ferroviaire 100 % continu + tunnels + trafic instancié + train 5 wagons */}
+      <InfrastructureNetwork
+        eraId={era.id}
         population={population}
-        biome={biome}
+        hasStation={levels.station > 0}
+        isTgv={isTgv}
+        hasPort={levels.port > 0}
       />
 
-      {/* Les 9 bâtiments PBR / GLB placés à l'échelle réelle selon la map active */}
+      {/* Densification urbaine automatique InstancedMesh */}
+      <UrbanInfill eraId={era.id} population={population} />
+
+      {/* Les 12 secteurs jouables × 6 paliers visuels PBR/GLB */}
       {BUILDING_LIST.map((def) => {
         const placement = mapDef.layout[def.id];
         return (
@@ -216,24 +195,23 @@ function SceneContents() {
         );
       })}
 
-      {/* Caméra tactile avancée MapControls (pan 1 doigt, zoom/rotation 2 doigts) */}
       <MapControls
         ref={controlsRef}
         makeDefault
-        target={[0, 0, 2]}
+        target={[0, 0, 6]}
         screenSpacePanning={false}
         enableDamping
         dampingFactor={0.072}
         enablePan
-        panSpeed={1.0}
+        panSpeed={1.05}
         enableRotate
         rotateSpeed={0.55}
         enableZoom
         zoomSpeed={0.95}
-        minDistance={18}
-        maxDistance={116}
-        minPolarAngle={0.42}
-        maxPolarAngle={1.18}
+        minDistance={24}
+        maxDistance={195}
+        minPolarAngle={0.38}
+        maxPolarAngle={1.2}
         touches={{
           ONE: THREE.TOUCH.PAN,
           TWO: THREE.TOUCH.DOLLY_ROTATE,
@@ -244,9 +222,6 @@ function SceneContents() {
   );
 }
 
-/**
- * Scène 3D principale continue 440×440 avec Sky physique, Environment Lightformers et ACESFilmicToneMapping.
- */
 export function TerraCityScene() {
   const activeMapId = useCityStore((s) => s.activeMapId);
   const mapDef = getMapDefinition(activeMapId);
@@ -257,16 +232,11 @@ export function TerraCityScene() {
   }, []);
 
   return (
-    <div
-      className="relative h-full w-full"
-      style={{ backgroundColor: mapDef.biome.fogColor }}
-    >
+    <div className="relative h-full w-full" style={{ backgroundColor: mapDef.biome.fogColor }}>
       {contextLost ? (
         <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-slate-900">
           <p className="font-display text-lg font-bold">Rendu 3D en pause</p>
-          <p className="mt-2 text-xs text-slate-700">
-            Le contexte graphique a été libéré par votre appareil.
-          </p>
+          <p className="mt-2 text-xs text-slate-700">Le contexte graphique a été libéré.</p>
           <button
             type="button"
             onClick={() => setContextLost(false)}
@@ -279,12 +249,12 @@ export function TerraCityScene() {
         <Canvas
           shadows="soft"
           dpr={[1, 2]}
-          camera={{ position: [66, 62, 92], fov: 46, near: 0.8, far: 480 }}
+          camera={{ position: [62, 68, 124], fov: 46, near: 1.0, far: 720 }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.0,
+            toneMappingExposure: 1.02,
           }}
           onCreated={({ gl }) => {
             gl.shadowMap.type = THREE.PCFSoftShadowMap;

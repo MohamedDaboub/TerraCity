@@ -7,7 +7,7 @@ import { resolveBuildingModelSpec } from '../assets/modelsManifest';
 import { getVisualTier } from '../engine/formulas';
 import type { BuildingCycleState, BuildingDefinition, BuildingId } from '../types';
 import { ModelAssetLoader } from './ModelLoader';
-import { RealisticBuilding } from './models/RealisticBuildings';
+import { MetropolisBuilding } from './models/MetropolisBuildings';
 
 interface BuildingMeshProps {
   definition: BuildingDefinition;
@@ -104,7 +104,7 @@ export function BuildingMesh({
   };
 
   const pbrFallback = (
-    <RealisticBuilding
+    <MetropolisBuilding
       id={definition.id}
       level={level}
       tier={tier}
@@ -116,18 +116,18 @@ export function BuildingMesh({
 
   const markerHeight =
     tier === 0
-      ? 4.2
+      ? 4.6
       : definition.id === 'airport'
-        ? 12.2
-        : definition.id === 'commercial' && tier === 3
-          ? 20.5
-          : tier === 1
-            ? 7.8
-            : tier === 2
-              ? 11.4
-              : 14.5;
+        ? 14.5
+        : definition.id === 'dam'
+          ? 12.8
+          : definition.id === 'business'
+            ? 14 + tier * 5.2
+            : definition.id === 'energy'
+              ? 16.5
+              : 8.5 + tier * 2.4;
 
-  const ringRadius = definition.id === 'airport' ? 14.5 : 6.6;
+  const ringRadius = definition.id === 'airport' ? 22 : definition.id === 'dam' ? 16 : definition.id === 'business' ? 15 : 9.2;
 
   return (
     <group

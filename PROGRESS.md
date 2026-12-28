@@ -22,10 +22,10 @@
 - [x] Double voie ferrée continue avec traverses, caténaires, viaduc rivière & tunnels + train articulé 5 wagons Régional → TGV avec arrêt en gare
 
 ## Étape 4 — 12 Bâtiments PBR × 6 paliers, Grand Aéroport & Densification urbaine
-- [ ] 12 bâtiments architecturaux PBR réalistes évoluant visuellement sur 6 paliers (`0..5`)
-- [ ] Grand Aéroport International (piste longue + 2e piste, taxiways, terminal jetbridges, tour radar, avions parqués + cycle roulage/décollage/atterrissage)
-- [ ] Parc Éolien Offshore tournant en mer (`energy`)
-- [ ] Densification urbaine automatique (`InstancedMesh` : maisons → immeubles haussmanniens → tours vitrées)
+- [x] 12 bâtiments architecturaux PBR réalistes évoluant visuellement sur 6 paliers (`0..5`) (`MetropolisBuildings.tsx`)
+- [x] Grand Aéroport International (piste longue + 2e piste, taxiways, terminal jetbridges, tour radar, avions parqués + cycle roulage/décollage/atterrissage)
+- [x] Parc Éolien Offshore tournant en mer (`energy`) & Barrage hydroélectrique arqué (`dam`)
+- [x] Densification urbaine automatique (`UrbanInfill.tsx` via `InstancedMesh`)
 
 ## Étape 5 — UI Modules internes & Compteur MW Électricité
 - [ ] Compteur **MW** (production/conso + badge surplus/alerte) dans `TopHud.tsx`

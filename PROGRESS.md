@@ -33,14 +33,14 @@
 - [x] Build `npm run build` + Commit Git Étape 3
 
 ## Étape 4 — Interface tactile mobile-first (100 % français)
-- [ ] HUD supérieur complet (`TopHud.tsx`)
-- [ ] Panneau inférieur à onglets + sélecteur `x1` / `x5` / `Max` (`BottomPanel.tsx`)
-- [ ] Retour visuel des taps 3D (`FloatingTexts.tsx`)
-- [ ] Bouton `Boost x2 (Pub)` avec minuteur 2 min (`BoostButton.tsx`)
-- [ ] Bandeau d'événements aléatoires (`EventToast.tsx`)
-- [ ] Modal célébration d'Ère + récompense pièces Hub (`EraUpModal.tsx`)
-- [ ] Modal gains hors-ligne (`OfflineModal.tsx`)
-- [ ] Build `npm run build` + Commit Git Étape 4
+- [x] HUD supérieur complet (`TopHud.tsx`)
+- [x] Panneau inférieur à onglets + sélecteur `x1` / `x5` / `Max` (`BottomPanel.tsx`)
+- [x] Retour visuel des taps 3D (`FloatingTexts.tsx`)
+- [x] Bouton `Boost x2 (Pub)` avec minuteur 2 min (`BoostButton.tsx`)
+- [x] Bandeau d'événements aléatoires (`EventToast.tsx`)
+- [x] Modal célébration d'Ère + récompense pièces Hub (`EraUpModal.tsx`)
+- [x] Modal gains hors-ligne (`OfflineModal.tsx`)
+- [x] Build `npm run build` + Commit Git Étape 4
 
 ## Étape 5 — Vérification finale navigateur (390×844)
 - [ ] Vérification visuelle mobile portrait `390×844` sans erreur console

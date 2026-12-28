@@ -14,13 +14,13 @@ export function EventToast() {
   const isDefense = activeEvent.kind === 'defense_neutralized';
   const isBoom = activeEvent.kind === 'economic_boom';
 
-  const toneClasses = isAlert
-    ? 'border-rose-400/50 bg-rose-950/85'
+  const tone = isAlert
+    ? 'border-rose-300 bg-rose-50/95 text-rose-950'
     : isDefense
-      ? 'border-emerald-400/50 bg-emerald-950/85'
+      ? 'border-emerald-300 bg-emerald-50/95 text-emerald-950'
       : isBoom
-        ? 'border-sky-400/50 bg-sky-950/85'
-        : 'border-amber-400/50 bg-amber-950/85';
+        ? 'border-sky-300 bg-sky-50/95 text-sky-950'
+        : 'border-amber-300 bg-amber-50/95 text-amber-950';
 
   const Icon = isAlert
     ? AlertTriangle
@@ -30,48 +30,30 @@ export function EventToast() {
         ? TrendingUp
         : Gift;
 
-  const iconColor = isAlert
-    ? 'text-rose-300'
-    : isDefense
-      ? 'text-emerald-300'
-      : isBoom
-        ? 'text-sky-300'
-        : 'text-amber-300';
-
-  const canPay = budget >= activeEvent.resolveCost;
-
   return (
-    <div className="animate-slide-up relative z-20 mx-3 mt-2">
-      <div
-        className={`flex items-start gap-2.5 rounded-2xl border p-2.5 shadow-float backdrop-blur-md ${toneClasses}`}
-        role="status"
-      >
-        <div className={`mt-0.5 shrink-0 ${iconColor}`}>
-          <Icon className="h-5 w-5" />
-        </div>
+    <div className="animate-slide-up relative z-20 ml-2.5 mr-[96px] mt-2">
+      <div className={`flex items-start gap-2 rounded-2xl border-2 p-2.5 shadow-md ${tone}`}>
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="font-display truncate text-xs font-bold text-white">
-              {activeEvent.title}
-            </h4>
-            <span className="tabular-nums shrink-0 text-[10px] font-semibold text-slate-300">
+            <h4 className="font-display truncate text-xs font-extrabold">{activeEvent.title}</h4>
+            <span className="tabular-nums shrink-0 text-[10px] font-bold opacity-75">
               {formatTimer(activeEvent.remainingSec)}
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-slate-200">{activeEvent.message}</p>
-
-          <div className="mt-1.5 flex items-center gap-2">
+          <p className="text-[10.5px] leading-snug opacity-90">{activeEvent.message}</p>
+          <div className="mt-1 flex items-center gap-2">
             {activeEvent.cashDelta > 0 && (
-              <span className="tabular-nums inline-flex rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+              <span className="tabular-nums rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
                 +{formatMoney(activeEvent.cashDelta)}
               </span>
             )}
             {activeEvent.canResolveEarly && (
               <button
                 type="button"
-                disabled={!canPay}
+                disabled={budget < activeEvent.resolveCost}
                 onClick={() => resolveActiveEvent()}
-                className="rounded-lg bg-rose-400 px-2.5 py-1 text-[10px] font-bold text-slate-950 transition hover:bg-rose-300 disabled:bg-white/15 disabled:text-slate-400"
+                className="rounded-lg border-b-2 border-rose-700 bg-rose-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500"
               >
                 Neutraliser ({formatMoney(activeEvent.resolveCost)})
               </button>
@@ -81,8 +63,8 @@ export function EventToast() {
         <button
           type="button"
           onClick={dismissActiveEvent}
-          aria-label="Fermer la notification"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
+          aria-label="Fermer"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/5"
         >
           <X className="h-3.5 w-3.5" />
         </button>

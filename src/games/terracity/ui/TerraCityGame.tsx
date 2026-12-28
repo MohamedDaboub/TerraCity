@@ -1,25 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { TerraCityScene } from '../scene';
 import { useCityStore } from '../store/useCityStore';
-import { BoostButton } from './BoostButton';
-import { BottomPanel } from './BottomPanel';
+import { BottomNavBar } from './BottomNavBar';
+import { BuildingQuickCard } from './BuildingQuickCard';
 import { EraUpModal } from './EraUpModal';
 import { EventToast } from './EventToast';
 import { FloatingTexts } from './FloatingTexts';
+import { MapSideButtons } from './MapSideButtons';
+import { ChestRevealModal } from './modals/ChestRevealModal';
+import { MissionsModal } from './modals/MissionsModal';
 import { OfflineModal } from './OfflineModal';
+import { BuildingsPage } from './pages/BuildingsPage';
+import { ResearchPage } from './pages/ResearchPage';
+import { ShopHubPage } from './pages/ShopHubPage';
+import { TeamPage } from './pages/TeamPage';
 import { TopHud } from './TopHud';
 
-const TICK_INTERVAL_MS = 250;
+const TICK_INTERVAL_MS = 200;
 
 /**
- * Écran complet du jeu principal "TerraCity Idle".
- * Superpose proprement la scène 3D interactive plein écran et le HUD mobile portrait.
+ * Orchestrateur multi-pages de TerraCity Idle (Vrai Tycoon Mobile 5 onglets).
+ * - Page 1 (`map`) : carte 3D Stylized Lush plein écran (~85% hauteur) + HUD léger + fiche rapide au clic.
+ * - Page 2 (`buildings`) : gestion complète des 9 infrastructures.
+ * - Page 3 (`team`) : Managers (auto-collecte) & Spécialistes (×1,5..×20).
+ * - Page 4 (`research`) : 4 Ères & Arbre technologique en PR.
+ * - Page 5 (`shop`) : Boutique, Boosts ×2/×5, Récompenses quotidiennes & Hub multi-jeux.
  */
 export function TerraCityGame() {
   const hydrate = useCityStore((s) => s.hydrate);
   const tick = useCityStore((s) => s.tick);
   const persistNow = useCityStore((s) => s.persistNow);
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const activeTab = useCityStore((s) => s.activeTab);
+  const selectedBuildingId = useCityStore((s) => s.selectedBuildingId);
 
   useEffect(() => {
     hydrate();
@@ -54,40 +66,52 @@ export function TerraCityGame() {
   }, [hydrate, tick, persistNow]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden select-none">
-      {/* Scène 3D interactive plein écran */}
-      <div className="absolute inset-0 z-0">
-        <TerraCityScene />
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#3887D9] via-[#7DC4F2] to-[#DDF2FA] select-none">
+      {/* Zone principale : Carte 3D plein écran OU page dédiée */}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {activeTab === 'map' && (
+          <div className="absolute inset-0 z-0">
+            <TerraCityScene />
+          </div>
+        )}
+
+        {/* HUD supérieur léger partagé sur toutes les pages */}
+        <TopHud />
+
+        {activeTab === 'map' ? (
+          <div className="relative flex-1">
+            <EventToast />
+            <MapSideButtons />
+            {!selectedBuildingId && (
+              <div className="pointer-events-none absolute bottom-2 left-3 z-10">
+                <span className="inline-flex items-center rounded-full border border-white/75 bg-[#FFFDF7]/90 px-3 py-1 text-[10px] font-bold text-[#334155] shadow-sm">
+                  Touchez une pièce ou un bâtiment
+                </span>
+              </div>
+            )}
+            <BuildingQuickCard />
+          </div>
+        ) : (
+          <div className="relative z-10 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-t-[26px] border-t-2 border-[#E6DFCF] shadow-[0_-8px_24px_-10px_rgba(15,23,42,0.2)]">
+            {activeTab === 'buildings' && <BuildingsPage />}
+            {activeTab === 'team' && <TeamPage />}
+            {activeTab === 'research' && <ResearchPage />}
+            {activeTab === 'shop' && <ShopHubPage />}
+          </div>
+        )}
       </div>
 
-      {/* Textes flottants (+X $) */}
+      {/* Barre de navigation fixe 5 onglets */}
+      <BottomNavBar />
+
+      {/* Textes flottants (+X $, +PR) */}
       <FloatingTexts />
 
-      {/* Interface supérieure flottante */}
-      <TopHud />
-      <EventToast />
-
-      {/* Indice discret de geste 3D quand le panneau est réduit */}
-      {panelCollapsed && (
-        <div className="pointer-events-none absolute bottom-[80px] left-3 right-[122px] z-10 flex justify-start">
-          <span className="glass-panel-soft truncate rounded-full px-3 py-1 text-[10px] font-medium text-slate-100">
-            Touchez un bâtiment • Glissez pour explorer
-          </span>
-        </div>
-      )}
-
-      {/* Bouton flottant Boost x2 (Pub) */}
-      <BoostButton bottomOffsetClass={panelCollapsed ? 'bottom-[74px]' : 'bottom-[326px]'} />
-
-      {/* Panneau d'amélioration rétractable */}
-      <BottomPanel
-        collapsed={panelCollapsed}
-        onToggleCollapse={() => setPanelCollapsed((prev) => !prev)}
-      />
-
-      {/* Modaux contextuels */}
+      {/* Modaux */}
       <EraUpModal />
       <OfflineModal />
+      <ChestRevealModal />
+      <MissionsModal />
     </div>
   );
 }

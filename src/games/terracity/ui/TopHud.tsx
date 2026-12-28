@@ -1,4 +1,4 @@
-import { Coins, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
+import { Coins, FlaskConical, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
 import { useWalletStore } from '@core/index';
 import { formatMoney, formatPopulation, formatRate } from '../engine/format';
 import {
@@ -12,20 +12,23 @@ import { useCityStore } from '../store/useCityStore';
 
 export function TopHud() {
   const budget = useCityStore((s) => s.budget);
+  const researchPoints = useCityStore((s) => s.researchPoints);
   const levels = useCityStore((s) => s.levels);
-  const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
-  const activeEvent = useCityStore((s) => s.activeEvent);
-  const hubCoins = useWalletStore((s) => s.coins);
-
-  const population = getPopulation(levels);
-  const { era, percent, remainingPop } = getEraProgress(population);
-  const defensePct = getDefensePercent(levels);
-  const defenseActive = isDefenseBonusActive(defensePct);
   const managersHired = useCityStore((s) => s.managersHired);
   const specialists = useCityStore((s) => s.specialists);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
+  const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
+  const activeEvent = useCityStore((s) => s.activeEvent);
+  const setActiveTab = useCityStore((s) => s.setActiveTab);
+  const hubCoins = useWalletStore((s) => s.coins);
+
+  const population = getPopulation(levels);
+  const { era, percent } = getEraProgress(population);
+  const defensePct = getDefensePercent(levels);
+  const defenseActive = isDefenseBonusActive(defensePct);
   const isBoostActive = boostRemainingSec > 0;
+
   const summary = getCityIncomeSummary({
     levels,
     managersHired,
@@ -36,121 +39,99 @@ export function TopHud() {
   });
 
   return (
-    <header className="safe-top pointer-events-none relative z-20 px-3 pt-2">
-      <div className="glass-panel pointer-events-auto rounded-2xl p-2.5 shadow-float">
-        {/* Ligne 1 : Ère + Barre de progression + Pièces communes du Hub */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full shadow-sm"
-                style={{ backgroundColor: era.accentHex }}
-              />
-              <span className="font-display truncate text-xs font-bold tracking-wide text-white">
-                {era.shortName} · {era.name}
-              </span>
-              {era.nextThreshold !== null && (
-                <span className="tabular-nums ml-auto shrink-0 text-[10px] font-medium text-slate-300">
-                  {formatPopulation(population)} / {formatPopulation(era.nextThreshold)}
-                </span>
-              )}
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full transition-all duration-500 ease-out"
-                style={{
-                  width: `${percent}%`,
-                  background: `linear-gradient(90deg, ${era.accentHex}, #38BDF8)`,
-                }}
-              />
-            </div>
-            {era.nextThreshold !== null ? (
-              <p className="mt-1 text-[10px] text-slate-300">
-                Encore <span className="tabular-nums font-semibold text-white">{formatPopulation(remainingPop)} hab.</span> avant l&apos;Ère {era.id + 1}
-              </p>
-            ) : (
-              <p className="mt-1 text-[10px] font-semibold text-violet-300">
-                Palier maximal atteint • Capitale rayonnante
-              </p>
-            )}
-          </div>
-
-          {/* Monnaie commune du Hub */}
-          <div
-            className="flex shrink-0 flex-col items-end rounded-xl border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5"
-            title="Pièces communes du Hub"
-          >
-            <div className="flex items-center gap-1 text-amber-300">
-              <Coins className="h-3.5 w-3.5" />
-              <span className="tabular-nums text-xs font-extrabold">{formatPopulation(hubCoins)}</span>
-            </div>
-            <span className="text-[9px] font-semibold uppercase tracking-wider text-amber-200/80">
-              Hub
+    <header className="safe-top pointer-events-none relative z-20 shrink-0 px-2.5 pt-2">
+      {/* Barre principale crème tactile */}
+      <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-[20px] border-2 border-[#E6DFCF] bg-[#FFFDF7]/95 px-2.5 py-2 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.28)] backdrop-blur-md">
+        {/* Ère & progression compacte */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('research')}
+          className="flex min-w-0 flex-1 flex-col items-start text-left"
+        >
+          <div className="flex w-full items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white"
+              style={{ backgroundColor: era.accentHex }}
+            />
+            <span className="font-display truncate text-[11px] font-extrabold text-[#162235]">
+              {era.shortName} · {era.name}
             </span>
           </div>
-        </div>
+          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#E5DEC9]">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${percent}%`,
+                background: `linear-gradient(90deg, ${era.accentHex}, #0EA5E9)`,
+              }}
+            />
+          </div>
+        </button>
 
-        {/* Ligne 2 : KPIs principaux */}
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {/* Budget & $/s */}
-          <div
-            className={`rounded-xl border px-2 py-1.5 ${
-              isBoostActive
-                ? 'border-amber-400/50 bg-amber-500/15'
-                : 'border-white/10 bg-white/5'
+        {/* Argent & $/s */}
+        <div
+          className={`flex shrink-0 flex-col items-end rounded-xl border px-2.5 py-1 ${
+            isBoostActive
+              ? 'border-amber-400 bg-amber-100'
+              : 'border-[#E6DFCF] bg-[#F8F3E8]'
+          }`}
+        >
+          <span className="font-display tabular-nums text-[13px] font-extrabold leading-none text-[#162235]">
+            {formatMoney(budget)}
+          </span>
+          <span
+            className={`tabular-nums mt-0.5 flex items-center gap-0.5 text-[9.5px] font-extrabold leading-none ${
+              isBoostActive ? 'text-amber-700' : 'text-emerald-700'
             }`}
           >
-            <p className="tabular-nums truncate text-[13px] font-extrabold text-white">
-              {formatMoney(budget)}
-            </p>
-            <p
-              className={`tabular-nums flex items-center gap-0.5 text-[10px] font-semibold ${
-                isBoostActive ? 'text-amber-300' : 'text-emerald-300'
-              }`}
-            >
-              {isBoostActive && <Zap className="h-2.5 w-2.5 fill-amber-300" />}
-              +{formatRate(summary.totalPotentialPerSec)}
-            </p>
-          </div>
-
-          {/* Population */}
-          <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-1.5">
-            <p className="tabular-nums flex items-center gap-1 text-[13px] font-extrabold text-sky-300">
-              <Users className="h-3.5 w-3.5 shrink-0" />
-              {formatPopulation(population)}
-            </p>
-            <p className="text-[10px] font-medium text-slate-300">Habitants</p>
-          </div>
-
-          {/* Indice de Défense (%) */}
-          <div
-            className={`rounded-xl border px-2 py-1.5 ${
-              defenseActive
-                ? 'border-emerald-400/45 bg-emerald-500/15'
-                : 'border-white/10 bg-white/5'
-            }`}
-          >
-            <p
-              className={`tabular-nums flex items-center gap-1 text-[13px] font-extrabold ${
-                defenseActive ? 'text-emerald-300' : defensePct < 45 ? 'text-rose-300' : 'text-slate-100'
-              }`}
-            >
-              {defenseActive ? (
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              )}
-              {defensePct} %
-            </p>
-            <p
-              className={`text-[10px] font-semibold ${
-                defenseActive ? 'text-emerald-200' : 'text-slate-300'
-              }`}
-            >
-              {defenseActive ? 'Bonus ×1,5' : 'Défense'}
-            </p>
-          </div>
+            {isBoostActive && <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-600" />}
+            +{formatRate(summary.totalPotentialPerSec)}
+          </span>
         </div>
+
+        {/* Pièces communes du Hub */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('shop')}
+          className="flex shrink-0 items-center gap-1 rounded-xl border-b-2 border-amber-600 bg-gradient-to-b from-amber-300 to-amber-400 px-2 py-1.5 text-slate-950 shadow-sm active:translate-y-[1px]"
+          title="Pièces communes du Hub"
+        >
+          <Coins className="h-3.5 w-3.5" />
+          <span className="tabular-nums text-[11px] font-extrabold">{formatPopulation(hubCoins)}</span>
+        </button>
+      </div>
+
+      {/* Bandeau mini-stats aéré */}
+      <div className="pointer-events-auto mt-1.5 flex items-center justify-center gap-1.5">
+        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
+          <Users className="h-3 w-3 text-sky-600" />
+          <span className="tabular-nums">{formatPopulation(population)}</span>
+        </div>
+        <div
+          className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm ${
+            defenseActive
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+              : 'border-white/80 bg-[#FFFDF7]/90 text-[#162235]'
+          }`}
+        >
+          {defenseActive ? (
+            <ShieldCheck className="h-3 w-3 text-emerald-600" />
+          ) : (
+            <ShieldAlert className="h-3 w-3 text-rose-500" />
+          )}
+          <span className="tabular-nums">{defensePct} %</span>
+          {defenseActive && <span className="text-[9px] text-emerald-700">×1,5</span>}
+        </div>
+        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
+          <FlaskConical className="h-3 w-3 text-violet-600" />
+          <span className="tabular-nums">{formatPopulation(Math.floor(researchPoints))} PR</span>
+        </div>
+        {summary.energyDeficit && (
+          <div className="flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 shadow-sm">
+            <Zap className="h-3 w-3" />
+            <span>-22 %</span>
+          </div>
+        )}
       </div>
     </header>
   );

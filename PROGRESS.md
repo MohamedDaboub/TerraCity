@@ -25,12 +25,12 @@
 - [x] 9 bâtiments détaillés avec `modelUrl?: string` et badges discrets + pièce rebondissante
 
 ## Refonte Phase 1.5 — Étape 3 : UI mobile multi-pages (5 onglets)
-- [ ] Barre de navigation fixe 5 onglets (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`)
-- [ ] Page 1 Carte plein écran + fiche flottante compacte + boutons rapides (`Boost`, `Coffre`, `Missions`)
-- [ ] Page 2 Infrastructures (onglets Ville / Transports / État & Défense / Énergie & Tech)
-- [ ] Page 3 Managers & Spécialistes (recrutement, tirage animé, affectation 2 slots)
-- [ ] Page 4 Recherche & 4 Ères
-- [ ] Page 5 Boutique & Hub (packs coffres, boosts ×2/×5, récompenses 7 jours, Candivelle)
+- [x] Barre de navigation fixe 5 onglets (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`)
+- [x] Page 1 Carte plein écran + fiche flottante compacte + boutons rapides (`Boost`, `Coffre`, `Missions`)
+- [x] Page 2 Infrastructures (onglets Ville / Transports / État & Défense / Énergie & Tech)
+- [x] Page 3 Managers & Spécialistes (recrutement, tirage animé, affectation 2 slots)
+- [x] Page 4 Recherche & 4 Ères
+- [x] Page 5 Boutique & Hub (packs coffres, boosts ×2/×5, récompenses 7 jours, Candivelle)
 
 ## Refonte Phase 1.5 — Étape 4 : Équilibrage, intégration pub & documentation relais
 - [ ] Vérification des placements `AdManager` (Boost ×2, Coffre pub, Daily ×2, Offline ×2)

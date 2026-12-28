@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Settings2, Sparkles, UserCheck } from 'lucide-react';
+import { Settings2, Sparkles, UserCheck, Zap } from 'lucide-react';
 import { BUILDING_LIST, CATEGORY_TABS } from '../../config/buildings';
 import { BUILDING_MODULES, getModuleUpgradeCost } from '../../config/modules';
+import { SPECIALIST_BY_ID } from '../../config/specialists';
 import { formatMoney, formatMultiplier, formatRate } from '../../engine/format';
 import {
+  getAssignedSpecialists,
   getBuildingCycleBreakdown,
   getBulkUpgradeCost,
   getEnergyStats,
@@ -12,7 +14,8 @@ import {
 } from '../../engine/formulas';
 import { useCityStore } from '../../store/useCityStore';
 import type { BuyMode } from '../../types';
-import { BUILDING_ICONS } from '../buildingIcons';
+import { BuildingThumbnail } from '../components/BuildingThumbnail';
+import { CharacterPortrait, rarityToFrame } from '../components/CharacterPortrait';
 
 const BUY_MODES: readonly { id: BuyMode; label: string }[] = [
   { id: 'x1', label: '×1' },
@@ -35,6 +38,7 @@ export function BuildingsPage() {
   const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
   const activeEvent = useCityStore((s) => s.activeEvent);
+  const getActivePrestigeMult = useCityStore((s) => s.getActivePrestigeMult);
   const setCategory = useCityStore((s) => s.setCategory);
   const setBuyMode = useCityStore((s) => s.setBuyMode);
   const upgradeBuilding = useCityStore((s) => s.upgradeBuilding);
@@ -44,13 +48,13 @@ export function BuildingsPage() {
   const setActiveTab = useCityStore((s) => s.setActiveTab);
 
   const energy = getEnergyStats(levels, modules);
+  const prestigeMult = getActivePrestigeMult();
   const list = BUILDING_LIST.filter((b) =>
     activeCategory === 'all' ? true : b.category === activeCategory
   );
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#EAF5FC] to-[#F7F1E3]">
-      {/* En-tête de page */}
       <div className="shrink-0 px-3 pt-2">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -58,7 +62,7 @@ export function BuildingsPage() {
               Infrastructures
             </h1>
             <p className="text-[11px] font-semibold text-[#5B687D]">
-              Réseau {energy.used}/{energy.produced} MW • Coûts -{Math.round(energy.reductionPct * 100)} %
+              Réseau {energy.used}/{energy.produced} MW • Prestige {formatMultiplier(prestigeMult)}
             </p>
           </div>
           <div className="flex rounded-xl border border-[#DDD3BE] bg-[#EFE9DA] p-0.5">
@@ -68,9 +72,7 @@ export function BuildingsPage() {
                 type="button"
                 onClick={() => setBuyMode(m.id)}
                 className={`min-h-[32px] min-w-[38px] rounded-lg px-2 text-[11px] font-extrabold transition ${
-                  buyMode === m.id
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-[#5B687D]'
+                  buyMode === m.id ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-[#5B687D]'
                 }`}
               >
                 {m.label}
@@ -79,7 +81,6 @@ export function BuildingsPage() {
           </div>
         </div>
 
-        {/* Onglets catégories */}
         <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-2">
           {CATEGORY_TABS.map((tab) => {
             const active = activeCategory === tab.id;
@@ -101,23 +102,14 @@ export function BuildingsPage() {
         </div>
       </div>
 
-      {/* Liste des 9 infrastructures */}
       <div className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-3 pb-3">
         {list.map((b) => {
           const level = levels[b.id];
           const cycle = cycles[b.id];
           const hasManager = managersHired[b.id];
-          const Icon = BUILDING_ICONS[b.id];
           const nextMilestone = getNextMilestone(level);
-          const bulk = getBulkUpgradeCost(
-            b.id,
-            level,
-            levels,
-            unlockedResearch,
-            budget,
-            buyMode,
-            modules
-          );
+          const assigned = getAssignedSpecialists(specialists, b.id);
+          const bulk = getBulkUpgradeCost(b.id, level, levels, unlockedResearch, budget, buyMode, modules);
           const breakdown = getBuildingCycleBreakdown({
             buildingId: b.id,
             levels,
@@ -125,9 +117,23 @@ export function BuildingsPage() {
             specialists,
             unlockedResearch,
             boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
+            prestigeMult,
             eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
             mapId: activeMapId,
           });
+          // Aperçu exact du gain +X $/s avant achat
+          const afterBreakdown = getBuildingCycleBreakdown({
+            buildingId: b.id,
+            levels: { ...levels, [b.id]: level + bulk.count },
+            modules,
+            specialists,
+            unlockedResearch,
+            boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
+            prestigeMult,
+            eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
+            mapId: activeMapId,
+          });
+          const deltaPerSec = Math.max(0, afterBreakdown.equivalentPerSec - breakdown.equivalentPerSec);
           const modDefs = BUILDING_MODULES[b.id] ?? [];
           const showMods = expandedModulesId === b.id;
 
@@ -143,50 +149,70 @@ export function BuildingsPage() {
                     selectBuilding(b.id);
                     setActiveTab('map');
                   }}
-                  title="Voir sur la carte 3D"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-white text-white shadow-md active:scale-95"
-                  style={{ backgroundColor: b.accentHex }}
+                  title="Centrer sur la carte 3D"
+                  className="active:scale-95"
                 >
-                  <Icon className="h-6 w-6" />
+                  <BuildingThumbnail id={b.id} />
                 </button>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="font-display truncate text-sm font-extrabold text-[#162235]">
+                    <h2 className="font-display truncate text-xs font-extrabold text-[#162235]">
                       {b.name}
                     </h2>
-                    <span className="tabular-nums shrink-0 rounded-full bg-[#EFE9DA] px-2 py-0.5 text-[10px] font-extrabold text-[#334155]">
-                      {level === 0 ? 'Non bâti' : `Niv. ${level}`}
+                    <span className="tabular-nums shrink-0 rounded-full bg-[#EFE9DA] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#334155]">
+                      {level === 0 ? 'Niv. 0' : `N${level}`}
                     </span>
                   </div>
-                  <p className="text-[10.5px] leading-snug text-[#5B687D]">{b.roleSummary}</p>
 
-                  {level > 0 && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                  {/* Badges multiplicateur cumulé, MW & Spécialistes équipés */}
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {level > 0 && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-800">
                         <Sparkles className="h-2.5 w-2.5" />
-                        {formatMultiplier(breakdown.totalMultiplier)} actif !
+                        {formatMultiplier(breakdown.totalMultiplier)} ACTIF
                       </span>
-                      {breakdown.specialistMult > 1 && (
-                        <span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-violet-800">
-                          Équipe {formatMultiplier(breakdown.specialistMult)}
-                        </span>
-                      )}
-                      {hasManager && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800">
-                          <UserCheck className="h-2.5 w-2.5" /> Auto
-                        </span>
-                      )}
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                        b.mwProduced > 0 ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      <Zap className="h-2.5 w-2.5" />
+                      {b.mwProduced > 0 ? `+${b.mwProduced} MW` : `-${b.mwRequired} MW`}
+                    </span>
+                    {hasManager && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">
+                        <UserCheck className="h-2.5 w-2.5" /> Auto
+                      </span>
+                    )}
+                  </div>
+
+                  {assigned.length > 0 && (
+                    <div className="mt-1 flex items-center gap-1">
+                      {assigned.map((sp) => {
+                        const def = SPECIALIST_BY_ID[sp.id];
+                        if (!def) return null;
+                        return (
+                          <CharacterPortrait
+                            key={sp.id}
+                            id={sp.id}
+                            name={def.name}
+                            frame={rarityToFrame(def.rarity)}
+                            size="xs"
+                          />
+                        );
+                      })}
                     </div>
                   )}
                 </div>
 
-                {/* Bouton achat */}
+                {/* Bouton achat avec aperçu exact +X $/s */}
                 <button
                   type="button"
                   disabled={!bulk.canAfford}
                   onClick={() => upgradeBuilding(b.id, 50, 42)}
-                  className={`flex min-h-[48px] min-w-[84px] shrink-0 flex-col items-center justify-center rounded-2xl border-b-[3px] px-2.5 py-1.5 text-center transition active:translate-y-[2px] active:border-b-0 ${
+                  className={`flex min-h-[54px] min-w-[92px] shrink-0 flex-col items-center justify-center rounded-2xl border-b-[3px] px-2 py-1 text-center transition active:translate-y-[2px] active:border-b-0 ${
                     bulk.canAfford
                       ? 'border-amber-700 bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950'
                       : 'cursor-not-allowed border-[#D4CCB8] bg-[#EAE2D0] text-[#6E7A8D]'
@@ -198,10 +224,12 @@ export function BuildingsPage() {
                   <span className="tabular-nums mt-0.5 text-[11px] font-extrabold leading-none">
                     {formatMoney(bulk.totalCost)}
                   </span>
+                  <span className="tabular-nums mt-0.5 text-[8.5px] font-bold opacity-80">
+                    +{formatRate(deltaPerSec)}
+                  </span>
                 </button>
               </div>
 
-              {/* Barre de cycle + Récolter + Prochain palier */}
               {level > 0 && (
                 <div className="mt-2.5 space-y-1.5">
                   <div className="flex items-center gap-2">
@@ -230,9 +258,7 @@ export function BuildingsPage() {
                         type="button"
                         onClick={() => collectOrStartBuilding(b.id, 50, 42)}
                         className={`min-h-[34px] shrink-0 rounded-xl border-b-2 px-2.5 text-[10.5px] font-extrabold text-white active:translate-y-[1px] ${
-                          cycle.readyToCollect
-                            ? 'border-emerald-700 bg-emerald-500'
-                            : 'border-sky-700 bg-sky-500'
+                          cycle.readyToCollect ? 'border-emerald-700 bg-emerald-500' : 'border-sky-700 bg-sky-500'
                         }`}
                       >
                         {cycle.readyToCollect ? 'Récolter' : cycle.isRunning ? 'Booster' : 'Lancer'}
@@ -240,16 +266,12 @@ export function BuildingsPage() {
                     )}
                   </div>
 
-                  {/* Prochain palier automatique + bouton Modules */}
                   <div className="flex items-center gap-2 text-[9.5px] font-bold text-[#64748B]">
                     <span>{getNextTierLabel(level) ?? 'Méga-structure'}</span>
                     <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#EAE2D0]">
                       <div
                         className="h-full rounded-full"
-                        style={{
-                          width: `${nextMilestone ? nextMilestone.pct : 100}%`,
-                          backgroundColor: b.accentHex,
-                        }}
+                        style={{ width: `${nextMilestone ? nextMilestone.pct : 100}%`, backgroundColor: b.accentHex }}
                       />
                     </div>
                     <button
@@ -259,8 +281,7 @@ export function BuildingsPage() {
                         showMods ? 'bg-sky-500 text-white' : 'bg-[#EFE9DA] text-[#334155]'
                       }`}
                     >
-                      <Settings2 className="h-3 w-3" />
-                      Modules ({modDefs.length})
+                      <Settings2 className="h-3 w-3" /> Modules ({modDefs.length})
                     </button>
                   </div>
 
@@ -274,14 +295,9 @@ export function BuildingsPage() {
                           <div key={mod.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[10.5px] font-extrabold text-[#162235]">
-                                {mod.name}{' '}
-                                <span className="text-sky-700">
-                                  {curLv}/{mod.maxLevel}
-                                </span>
+                                {mod.name} <span className="text-sky-700">{curLv}/{mod.maxLevel}</span>
                               </p>
-                              <p className="truncate text-[9.5px] text-[#5B687D]">
-                                {mod.effectLabel}
-                              </p>
+                              <p className="truncate text-[9.5px] text-[#5B687D]">{mod.effectLabel}</p>
                             </div>
                             <button
                               type="button"

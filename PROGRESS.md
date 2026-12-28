@@ -10,9 +10,9 @@
 - [x] Store Zustand `v5` + `npm run build` + commit Git
 
 ## Étape 2 — Portraits humains réalistes, Pouvoirs actifs Managers & Cartes riches
-- [ ] Composant `CharacterPortrait.tsx` (auto-chargement `public/portraits/{id}.png` + 24 portraits humains SVG illustrés avec cadres de rareté métalliques)
-- [ ] Pouvoirs actifs des 12 Managers (durée + cooldown + reset Pub)
-- [ ] Refonte riche des cartes `Infrastructures`, `Managers` et `Spécialistes` (miniatures illustrées, aperçu exact `+X $/s`, mini-portraits équipés)
+- [x] Composant `CharacterPortrait.tsx` (auto-chargement `public/portraits/{id}.png` + 24 portraits humains SVG illustrés avec cadres de rareté métalliques)
+- [x] Pouvoirs actifs des 12 Managers (durée + cooldown + reset Pub)
+- [x] Refonte riche des cartes `Infrastructures`, `Managers`, `Spécialistes` & `ChestRevealModal` (`BuildingThumbnail.tsx`, aperçu exact `+X $/s`, mini-portraits équipés)
 
 ## Étape 3 — Vrai Marché Tycoon & Écran Prestige / Bourse
 - [ ] `ShopHubPage.tsx` : Boost `×2` cumulable (`+2 h`, max `12 h`), Coffre Pub `Rare+` (CD `30 min`), Sauts dans le temps (`+30 min` Pub/j, `+1h/+4h/+24h`), Inventaire de Jetons (`×2/×5/×10/×20`), Coffres avec taux de drop transparents

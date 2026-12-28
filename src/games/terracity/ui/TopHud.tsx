@@ -1,6 +1,6 @@
-import { Coins, FlaskConical, Globe2, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
+import { Coins, FlaskConical, Globe2, ShieldCheck, ShieldAlert, TrendingUp, Users, Zap } from 'lucide-react';
 import { useWalletStore } from '@core/index';
-import { formatMoney, formatPopulation, formatRate } from '../engine/format';
+import { formatMoney, formatMultiplier, formatPopulation, formatRate, formatTimer } from '../engine/format';
 import {
   getCityIncomeSummary,
   getDefensePercent,
@@ -9,7 +9,7 @@ import {
   isDefenseBonusActive,
 } from '../engine/formulas';
 import { getMapDefinition } from '../maps/mapsRegistry';
-import { useCityStore } from '../store/useCityStore';
+import { AD_GLOBAL_BOOST_MAX_SEC, useCityStore } from '../store/useCityStore';
 
 export function TopHud() {
   const budget = useCityStore((s) => s.budget);
@@ -21,6 +21,8 @@ export function TopHud() {
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
+  const totalShares = useCityStore((s) => s.totalShares);
+  const getActivePrestigeMult = useCityStore((s) => s.getActivePrestigeMult);
   const activeEvent = useCityStore((s) => s.activeEvent);
   const activeMapId = useCityStore((s) => s.activeMapId);
   const setShowMapsModal = useCityStore((s) => s.setShowMapsModal);
@@ -33,6 +35,7 @@ export function TopHud() {
   const defensePct = getDefensePercent(levels, modules);
   const defenseActive = isDefenseBonusActive(defensePct);
   const isBoostActive = boostRemainingSec > 0;
+  const prestigeMult = getActivePrestigeMult();
 
   const summary = getCityIncomeSummary({
     levels,
@@ -41,9 +44,12 @@ export function TopHud() {
     specialists,
     unlockedResearch,
     boostMultiplier: isBoostActive ? boostMultiplier : 1,
+    prestigeMult,
     eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
     mapId: activeMapId,
   });
+
+  const boostPct = Math.min(100, Math.round((boostRemainingSec / AD_GLOBAL_BOOST_MAX_SEC) * 100));
 
   return (
     <header className="safe-top pointer-events-none relative z-20 shrink-0 px-2.5 pt-2">
@@ -159,7 +165,37 @@ export function TopHud() {
             {summary.power.usedMw}/{summary.power.producedMw} MW
           </span>
         </div>
+        {totalShares > 0 && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('research')}
+            className="flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 shadow-sm"
+            title={`${totalShares} Actions d’État`}
+          >
+            <TrendingUp className="h-3 w-3 text-amber-600" />
+            <span className="tabular-nums">{formatMultiplier(prestigeMult)}</span>
+          </button>
+        )}
       </div>
+
+      {/* Barre fine de Boost Global actif (cumulable jusqu'à 12 h) */}
+      {isBoostActive && (
+        <div className="pointer-events-auto mx-auto mt-1 flex max-w-[260px] items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 shadow-sm">
+          <Zap className="h-3 w-3 shrink-0 fill-amber-500 text-amber-600" />
+          <span className="text-[9.5px] font-extrabold text-amber-900">
+            ×{boostMultiplier}
+          </span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-amber-200/80">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300"
+              style={{ width: `${Math.max(4, boostPct)}%` }}
+            />
+          </div>
+          <span className="tabular-nums text-[9.5px] font-extrabold text-amber-800">
+            {formatTimer(boostRemainingSec)}
+          </span>
+        </div>
+      )}
     </header>
   );
 }

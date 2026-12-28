@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Coins, Lock, Settings2, Sparkles, UserCheck, Users, X } from 'lucide-react';
-import { BUILDINGS } from '../config/buildings';
+import { Lock, Settings2, Sparkles, UserCheck, Users, X } from 'lucide-react';
+import { BUILDING_ORDER, BUILDINGS } from '../config/buildings';
 import { MANAGERS } from '../config/managers';
 import { BUILDING_MODULES, getModuleUpgradeCost } from '../config/modules';
 import { getSpecialistMultiplier, SPECIALIST_BY_ID } from '../config/specialists';
@@ -13,7 +13,8 @@ import {
 } from '../engine/formulas';
 import { useCityStore } from '../store/useCityStore';
 import type { BuyMode } from '../types';
-import { BUILDING_ICONS } from './buildingIcons';
+import { BuildingThumbnail } from './components/BuildingThumbnail';
+import { CharacterPortrait, rarityToFrame } from './components/CharacterPortrait';
 
 const BUY_MODES: readonly { id: BuyMode; label: string }[] = [
   { id: 'x1', label: '×1' },
@@ -29,6 +30,7 @@ export function BuildingQuickCard() {
   const modules = useCityStore((s) => s.modules);
   const cycles = useCityStore((s) => s.cycles);
   const managersHired = useCityStore((s) => s.managersHired);
+  const managerPowers = useCityStore((s) => s.managerPowers);
   const specialists = useCityStore((s) => s.specialists);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const budget = useCityStore((s) => s.budget);
@@ -38,6 +40,7 @@ export function BuildingQuickCard() {
   const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
   const activeEvent = useCityStore((s) => s.activeEvent);
+  const getActivePrestigeMult = useCityStore((s) => s.getActivePrestigeMult);
   const collectOrStartBuilding = useCityStore((s) => s.collectOrStartBuilding);
   const upgradeBuilding = useCityStore((s) => s.upgradeBuilding);
   const upgradeModule = useCityStore((s) => s.upgradeModule);
@@ -51,7 +54,8 @@ export function BuildingQuickCard() {
   const cycle = cycles[selectedId];
   const hasManager = managersHired[selectedId];
   const manager = MANAGERS[selectedId];
-  const Icon = BUILDING_ICONS[selectedId];
+  const now = Date.now();
+  const pActive = managerPowers[selectedId]?.activeUntil > now;
   const unlockedSlots = getUnlockedSpecialistSlots(level, unlockedResearch);
   const assigned = getAssignedSpecialists(specialists, selectedId);
   const modDefs = BUILDING_MODULES[selectedId] ?? [];
@@ -63,9 +67,21 @@ export function BuildingQuickCard() {
     specialists,
     unlockedResearch,
     boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
+    prestigeMult: getActivePrestigeMult(),
+    managerIncomeMult: pActive ? manager.power.incomeMult ?? 1 : 1,
+    managerSpeedMult: pActive ? manager.power.speedMult ?? 1 : 1,
     eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
     mapId: activeMapId,
   });
+
+  let mgrDiscountPct = 0;
+  for (const bId of BUILDING_ORDER) {
+    if (managerPowers[bId]?.activeUntil > now) {
+      mgrDiscountPct += MANAGERS[bId].power.costDiscountPct ?? 0;
+    }
+  }
+  const discountFactor = 1 - Math.min(0.45, mgrDiscountPct / 100);
+
   const bulk = getBulkUpgradeCost(
     selectedId,
     level,
@@ -75,17 +91,16 @@ export function BuildingQuickCard() {
     buyMode,
     modules
   );
+  const finalCost = Math.max(1, Math.floor(bulk.totalCost * discountFactor));
+  const canAffordFinal = bulk.count > 0 && budget >= finalCost;
 
   return (
     <div className="animate-slide-up pointer-events-auto absolute inset-x-2.5 bottom-2 z-20">
       <div className="rounded-[24px] border-2 border-[#E6DFCF] bg-[#FFFDF7] p-3 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.42)]">
         {/* En-tête */}
         <div className="flex items-start gap-2.5">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-white text-white shadow-md"
-            style={{ backgroundColor: def.accentHex }}
-          >
-            <Icon className="h-5 w-5" />
+          <div className="shrink-0">
+            <BuildingThumbnail id={selectedId} />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -167,16 +182,21 @@ export function BuildingQuickCard() {
         {level > 0 && (
           <div className="mt-2 flex items-center gap-1.5">
             {hasManager ? (
-              <div className="flex flex-1 items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
-                <UserCheck className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{manager.title}</span>
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-1.5 py-1 text-[10px] font-bold text-emerald-800">
+                <CharacterPortrait id={manager.id} name={manager.name} frame="gold" size="xs" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-0.5 truncate">
+                    <UserCheck className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{manager.name}</span>
+                  </div>
+                </div>
               </div>
             ) : (
               <button
                 type="button"
                 disabled={budget < manager.hireCost}
                 onClick={() => hireManager(selectedId)}
-                className="flex flex-1 items-center justify-center gap-1 rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-white disabled:border-[#D4CCB8] disabled:bg-[#EAE2D0] disabled:text-[#64748B]"
+                className="flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border-b-2 border-emerald-700 bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-white disabled:border-[#D4CCB8] disabled:bg-[#EAE2D0] disabled:text-[#64748B]"
               >
                 <span>Auto : {formatMoney(manager.hireCost)}</span>
               </button>
@@ -191,7 +211,7 @@ export function BuildingQuickCard() {
                   key={slotIdx}
                   type="button"
                   onClick={() => setActiveTab('team')}
-                  className={`flex shrink-0 items-center gap-1 rounded-xl border px-2 py-1 text-[10px] font-extrabold ${
+                  className={`flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border px-1.5 py-0.5 text-[10px] font-extrabold ${
                     !unlocked
                       ? 'border-[#DDD4BF] bg-[#F1ECE0] text-[#7D899C]'
                       : defSp
@@ -206,7 +226,12 @@ export function BuildingQuickCard() {
                     </>
                   ) : defSp && sp ? (
                     <>
-                      <Coins className="h-3 w-3 text-amber-500" />
+                      <CharacterPortrait
+                        id={defSp.id}
+                        name={defSp.name}
+                        frame={rarityToFrame(defSp.rarity)}
+                        size="xs"
+                      />
                       <span>{formatMultiplier(getSpecialistMultiplier(sp.id, sp.rank))}</span>
                     </>
                   ) : (
@@ -284,17 +309,17 @@ export function BuildingQuickCard() {
 
           <button
             type="button"
-            disabled={!bulk.canAfford}
+            disabled={!canAffordFinal}
             onClick={() => upgradeBuilding(selectedId, 50, 44)}
             className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border-b-[3px] px-3 text-xs font-extrabold transition active:translate-y-[2px] active:border-b-0 ${
-              bulk.canAfford
+              canAffordFinal
                 ? 'border-amber-700 bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950'
                 : 'cursor-not-allowed border-[#D4CCB8] bg-[#EAE2D0] text-[#6E7A8D]'
             }`}
           >
             <span>{level === 0 ? 'Construire' : `Améliorer +${bulk.count}`}</span>
             <span className="tabular-nums rounded-lg bg-white/40 px-1.5 py-0.5 text-[11px]">
-              {formatMoney(bulk.totalCost)}
+              {formatMoney(finalCost)}
             </span>
           </button>
         </div>

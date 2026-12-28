@@ -1,4 +1,4 @@
-import { Sparkles, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import {
   getSpecialistMultiplier,
   RARITY_META,
@@ -6,6 +6,7 @@ import {
 } from '../../config/specialists';
 import { formatMultiplier } from '../../engine/format';
 import { useCityStore } from '../../store/useCityStore';
+import { CharacterPortrait, rarityToFrame } from '../components/CharacterPortrait';
 
 export function ChestRevealModal() {
   const reveal = useCityStore((s) => s.pendingChestReveal);
@@ -13,7 +14,6 @@ export function ChestRevealModal() {
   const setActiveTab = useCityStore((s) => s.setActiveTab);
 
   if (!reveal) return null;
-
   const def = SPECIALIST_BY_ID[reveal.specialistId];
   if (!def) return null;
   const meta = RARITY_META[def.rarity];
@@ -21,10 +21,9 @@ export function ChestRevealModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-5 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Nouveau Spécialiste recruté"
     >
       <div
         className={`animate-pop-in w-full max-w-xs rounded-[28px] border-2 bg-[#FFFDF7] p-6 text-center shadow-2xl ${meta.borderClass}`}
@@ -33,13 +32,13 @@ export function ChestRevealModal() {
           {reveal.sourceLabel}
         </p>
 
-        <div
-          className="mx-auto mt-3 flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white text-white shadow-xl"
-          style={{
-            background: `linear-gradient(135deg, ${meta.hex}, #F59E0B)`,
-          }}
-        >
-          <Sparkles className="h-9 w-9" />
+        <div className="mt-3 flex justify-center">
+          <CharacterPortrait
+            id={def.id}
+            name={def.name}
+            frame={rarityToFrame(def.rarity)}
+            size="lg"
+          />
         </div>
 
         <div className="mt-3 flex justify-center">
@@ -62,7 +61,7 @@ export function ChestRevealModal() {
 
         {reveal.isDuplicate && (
           <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700">
-            Doublon ! Rang {reveal.newRank} atteint (bonus renforcé).
+            Doublon ! Rang {reveal.newRank} atteint (+25 % multiplicateur).
           </p>
         )}
 

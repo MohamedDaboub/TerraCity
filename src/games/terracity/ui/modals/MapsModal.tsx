@@ -1,5 +1,6 @@
 import { CheckCircle2, Coins, Globe2, Lock, Sparkles, X } from 'lucide-react';
 import { useWalletStore } from '@core/index';
+import { isDevToolsEnabled } from '@core/index';
 import { formatPopulation } from '../../engine/format';
 import { getPopulation } from '../../engine/formulas';
 import { MAPS_LIST } from '../../maps/mapsRegistry';
@@ -138,7 +139,7 @@ export function MapsModal() {
                           Débloquer ({map.unlockHubCost} Hub)
                         </button>
                       )}
-                      {map.allowDevTestUnlock && (
+                      {map.allowDevTestUnlock && isDevToolsEnabled() && (
                         <button
                           type="button"
                           onClick={() => {

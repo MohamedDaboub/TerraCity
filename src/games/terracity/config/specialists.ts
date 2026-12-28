@@ -188,6 +188,22 @@ export function getCashRecruitCost(totalPulls: number): number {
   return Math.round(140 * Math.pow(1.42, Math.max(0, totalPulls)));
 }
 
+export function getDropRateBreakdown(minRarity: SpecialistRarity = 'common'): {
+  rarity: SpecialistRarity;
+  label: string;
+  pct: number;
+}[] {
+  const allowedOrder: SpecialistRarity[] = ['common', 'rare', 'epic', 'legendary'];
+  const minIdx = allowedOrder.indexOf(minRarity);
+  const filtered = allowedOrder.filter((_, i) => i >= minIdx);
+  const total = filtered.reduce((acc, r) => acc + RARITY_META[r].pullWeight, 0);
+  return filtered.map((r) => ({
+    rarity: r,
+    label: RARITY_META[r].label,
+    pct: Math.round((RARITY_META[r].pullWeight / total) * 100),
+  }));
+}
+
 export function rollSpecialist(minRarity: SpecialistRarity = 'common'): SpecialistDefinition {
   const allowedOrder: SpecialistRarity[] = ['common', 'rare', 'epic', 'legendary'];
   const minIdx = allowedOrder.indexOf(minRarity);

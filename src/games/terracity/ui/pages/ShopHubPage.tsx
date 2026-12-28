@@ -15,7 +15,8 @@ export function ShopHubPage() {
   const canClaimDaily = useCityStore((s) => s.canClaimDaily);
   const claimDailyReward = useCityStore((s) => s.claimDailyReward);
   const activateAdBoost = useCityStore((s) => s.activateAdBoost);
-  const activateHubX5Boost = useCityStore((s) => s.activateHubX5Boost);
+  const buyBoosterToken = useCityStore((s) => s.buyBoosterToken);
+  const activateBoosterToken = useCityStore((s) => s.activateBoosterToken);
   const recruitSpecialistWithCash = useCityStore((s) => s.recruitSpecialistWithCash);
   const recruitSpecialistWithAd = useCityStore((s) => s.recruitSpecialistWithAd);
   const recruitSpecialistWithHubCoins = useCityStore((s) => s.recruitSpecialistWithHubCoins);
@@ -143,7 +144,9 @@ export function ShopHubPage() {
             <button
               type="button"
               disabled={hubCoins < HUB_X5_BOOST_COST}
-              onClick={() => activateHubX5Boost()}
+              onClick={() => {
+                if (buyBoosterToken('x5_30m')) activateBoosterToken('x5_30m');
+              }}
               className="flex flex-col items-start rounded-[22px] border-2 border-violet-300 border-b-[4px] border-b-violet-600 bg-gradient-to-br from-violet-50 to-fuchsia-100 p-3 text-left active:translate-y-[2px] disabled:opacity-55"
             >
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-500 px-2 py-0.5 text-[10px] font-extrabold text-white">

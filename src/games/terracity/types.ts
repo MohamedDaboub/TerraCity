@@ -25,6 +25,10 @@ export type BuildingCategory =
 
 export type BuyMode = 'x1' | 'x10' | 'max';
 
+export type BoostMultiplierValue = 1 | 2 | 5 | 10 | 20;
+
+export type BoosterTokenId = 'x2_1h' | 'x5_30m' | 'x10_15m' | 'x20_5m';
+
 /** 6 Paliers visuels 3D : 0 (vide), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100+ Méga-structure) */
 export type VisualTier = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -114,6 +118,23 @@ export interface BuildingDefinition {
   modelUrls?: Partial<Record<Exclude<VisualTier, 0>, string>>;
 }
 
+export interface ManagerPowerDefinition {
+  name: string;
+  effectLabel: string;
+  durationSec: number;
+  cooldownSec: number;
+  incomeMult?: number;
+  speedMult?: number;
+  costDiscountPct?: number;
+  mwBonusPct?: number;
+  surplusMult?: number;
+}
+
+export interface ManagerPowerRuntime {
+  activeUntil: number;
+  cooldownUntil: number;
+}
+
 export interface ManagerDefinition {
   id: string;
   buildingId: BuildingId;
@@ -122,6 +143,7 @@ export interface ManagerDefinition {
   description: string;
   hireCost: number;
   accentHex: string;
+  power: ManagerPowerDefinition;
 }
 
 export interface SpecialistDefinition {
@@ -268,18 +290,27 @@ export interface ChestRevealResult {
   sourceLabel: string;
 }
 
+export interface VipOffer {
+  id: string;
+  cashAmount: number;
+  expiresAt: number;
+  remainingSec: number;
+}
+
 export interface MapProgressSnapshot {
   budget: number;
   totalEarned: number;
+  runEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
   modules: BuildingModulesState;
   managersHired: BuildingBooleans;
+  managerPowers: Record<BuildingId, ManagerPowerRuntime>;
   cycles: Record<BuildingId, BuildingCycleState>;
   highestEraUnlocked: EraId;
   totalPlayTimeSec: number;
   eventsHandled: number;
-  boostMultiplier: 1 | 2 | 5;
+  boostMultiplier: BoostMultiplierValue;
   boostRemainingSec: number;
   boostTotalSec: number;
   lastSavedAt: number;
@@ -298,9 +329,19 @@ export interface CitySaveData {
   lastDailyClaimDate: string | null;
   totalPulls: number;
   adBoostsUsed: number;
+  // Prestige (conservé à vie entre toutes les runs)
+  totalShares: number;
+  spentShares: number;
+  prestigeCount: number;
+  unlockedPrestigePerks: string[];
+  // Inventaire de jetons multiplicateurs & cooldowns anti-spam
+  boosterInventory: Record<BoosterTokenId, number>;
+  adCooldowns: Record<string, number>;
+  lastDailyWarpDate: string | null;
   // Champs miroir de la map active
   budget: number;
   totalEarned: number;
+  runEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
   modules: BuildingModulesState;
@@ -310,7 +351,7 @@ export interface CitySaveData {
   lastSavedAt: number;
   totalPlayTimeSec: number;
   eventsHandled: number;
-  boostMultiplier: 1 | 2 | 5;
+  boostMultiplier: BoostMultiplierValue;
   boostRemainingSec: number;
   boostTotalSec: number;
 }

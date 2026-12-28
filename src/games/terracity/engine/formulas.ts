@@ -39,7 +39,9 @@ export const LEVEL_MILESTONES: readonly { level: number; mult: number }[] = [
   { level: 10, mult: 2 },
   { level: 25, mult: 2 },
   { level: 50, mult: 3 },
-  { level: 100, mult: 5 },
+  { level: 100, mult: 4 },
+  { level: 150, mult: 5 },
+  { level: 200, mult: 10 },
 ] as const;
 
 export const ERA_DEFINITIONS: readonly EraDefinition[] = [
@@ -478,7 +480,10 @@ export function getBuildingCycleBreakdown(params: {
   modules?: BuildingModulesState;
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
-  boostMultiplier: 1 | 2 | 5;
+  boostMultiplier: 1 | 2 | 5 | 10 | 20;
+  prestigeMult?: number;
+  managerIncomeMult?: number;
+  managerSpeedMult?: number;
   eventIncomeMultiplier?: number;
   mapId?: MapId;
 }): CycleBreakdown {
@@ -489,6 +494,9 @@ export function getBuildingCycleBreakdown(params: {
     specialists,
     unlockedResearch,
     boostMultiplier,
+    prestigeMult = 1,
+    managerIncomeMult = 1,
+    managerSpeedMult = 1,
     eventIncomeMultiplier = 1,
     mapId,
   } = params;
@@ -557,13 +565,15 @@ export function getBuildingCycleBreakdown(params: {
     transportMult *
     regionalIncomeMult *
     powerMult *
+    prestigeMult *
+    managerIncomeMult *
     boostMultiplier *
     eventIncomeMultiplier;
 
   const payoutPerCycle = Math.max(1, Math.round(basePayout * totalMultiplier));
 
   const speedTech = hasResearch(unlockedResearch, 'production_speed_1') ? 1.25 : 1;
-  const effectiveCycleSec = Math.max(0.7, def.baseCycleSec / (speedTech * modFx.speedMult));
+  const effectiveCycleSec = Math.max(0.45, def.baseCycleSec / (speedTech * modFx.speedMult * managerSpeedMult));
   const rpPerCycle =
     buildingId === 'research'
       ? Math.max(1, Math.round((0.9 + level * 0.55) * modFx.rpMult * specialistMult * (boostMultiplier > 1 ? 1.5 : 1)))
@@ -595,13 +605,15 @@ export function getCityIncomeSummary(params: {
   managersHired: BuildingBooleans;
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
-  boostMultiplier: 1 | 2 | 5;
+  boostMultiplier: 1 | 2 | 5 | 10 | 20;
+  prestigeMult?: number;
   eventIncomeMultiplier?: number;
   mapId?: MapId;
 }): CityIncomeSummary {
   const power = getPowerGridStats(params.levels, params.modules);
-  let totalAutomatedPerSec = power.surplusBonusPerSec * params.boostMultiplier;
-  let totalPotentialPerSec = power.surplusBonusPerSec * params.boostMultiplier;
+  const pMult = params.prestigeMult ?? 1;
+  let totalAutomatedPerSec = power.surplusBonusPerSec * params.boostMultiplier * pMult;
+  let totalPotentialPerSec = power.surplusBonusPerSec * params.boostMultiplier * pMult;
   let rpPerSec = 0;
 
   for (const id of BUILDING_ORDER) {
@@ -613,6 +625,7 @@ export function getCityIncomeSummary(params: {
       specialists: params.specialists,
       unlockedResearch: params.unlockedResearch,
       boostMultiplier: params.boostMultiplier,
+      prestigeMult: pMult,
       eventIncomeMultiplier: params.eventIncomeMultiplier,
       mapId: params.mapId,
     });

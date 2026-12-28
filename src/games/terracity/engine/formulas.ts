@@ -338,7 +338,7 @@ export function getEnergyStats(
   const reductionPct = Math.min(
     MAX_ENERGY_COST_REDUCTION,
     Math.max(0, levels.energy) * 0.02 +
-      Math.max(0, levels.dam) * 0.01 +
+      Math.max(0, levels.dam - 1) * 0.01 +
       (damFx.costReductionPct + energyFx.costReductionPct + cityFx.costReductionPct) / 100
   );
   return {

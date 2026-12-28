@@ -174,8 +174,18 @@ export function TeamPage() {
                   )}
                 </div>
 
-                {/* Pouvoir actif façon Idle Miner Tycoon */}
-                {hired && (
+                {/* Pouvoir actif façon Idle Miner Tycoon (visible avant & après embauche) */}
+                {!hired ? (
+                  <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5">
+                    <Zap className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <span className="truncate text-[10px] font-extrabold text-amber-950">
+                      {mgr.power.name}
+                    </span>
+                    <span className="ml-auto shrink-0 rounded-full bg-amber-200/90 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-900">
+                      {mgr.power.effectLabel}
+                    </span>
+                  </div>
+                ) : (
                   <div className="mt-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white/80 px-2.5 py-1.5">
                     <Zap className="h-4 w-4 shrink-0 text-amber-500" />
                     <div className="min-w-0 flex-1">

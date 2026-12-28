@@ -156,11 +156,11 @@ export function BuildingsPage() {
                 </button>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="font-display truncate text-xs font-extrabold text-[#162235]">
+                  <div className="flex items-start gap-1.5">
+                    <h2 className="font-display text-xs font-extrabold leading-tight text-[#162235]">
                       {b.name}
                     </h2>
-                    <span className="tabular-nums shrink-0 rounded-full bg-[#EFE9DA] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#334155]">
+                    <span className="tabular-nums mt-0.5 shrink-0 rounded-full bg-[#EFE9DA] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#334155]">
                       {level === 0 ? 'Niv. 0' : `N${level}`}
                     </span>
                   </div>

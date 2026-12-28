@@ -228,8 +228,8 @@ export function PrestigeView() {
                 {owned ? <CheckCircle2 className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="font-display truncate text-xs font-extrabold text-[#162235]">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <h3 className="font-display text-xs font-extrabold leading-tight text-[#162235]">
                     {perk.name}
                   </h3>
                   <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-800">

@@ -25,7 +25,7 @@
 - [x] Mise à jour `ASSETS_GUIDE.md` (nomenclature `public/portraits/{id}.png`) et `CODEX_HANDOFF.md`
 
 ## Étape 5 — Vérification finale `390×844`
-- [ ] Portraits humains + cadres rareté + pouvoirs actifs fonctionnels
-- [ ] Capitole à `1,00 T $` au Niv. 1 et notation `K/M/Md/T`
-- [ ] Prestige réinitialise la ville avec `+10 %` permanent par Action
-- [ ] Aucun bouton cheat visible & altération `localStorage` rejetée par signature
+- [x] Portraits humains + cadres rareté + badges pouvoirs actifs visibles avant & après embauche
+- [x] Capitole exact à `1,00 T $` au Niv. 1 (`dam - 1` discount fix) et notation `K/M/Md/T`
+- [x] Écran Prestige / Bourse (`+10 %` permanent par Action, boutique 4 perks, confirmation Pub `+25 %`)
+- [x] Aucun bouton cheat visible & altération `localStorage` rejetée par signature (vérifié via Node harness + QA UI)

@@ -33,8 +33,9 @@
 - [x] Page 5 Boutique & Hub (packs coffres, boosts ×2/×5, récompenses 7 jours, Candivelle)
 
 ## Refonte Phase 1.5 — Étape 4 : Équilibrage, intégration pub & documentation relais
-- [ ] Vérification des placements `AdManager` (Boost ×2, Coffre pub, Daily ×2, Offline ×2)
-- [ ] Mise à jour `PROJECT_SPEC.md`, `ARCHITECTURE.md` et `CODEX_HANDOFF.md`
+- [x] Vérification des placements `AdManager` (Boost ×2, Coffre pub, Daily ×2, Offline ×2)
+- [x] Mise à jour `PROJECT_SPEC.md`, `ARCHITECTURE.md` et `CODEX_HANDOFF.md`
+- [x] Polish bouton embauche Manager (`TeamPage.tsx`)
 
 ## Refonte Phase 1.5 — Étape 5 : Vérification navigateur `390×844`
 - [ ] Rendu 3D lumineux + cascade/rivière + arbres en grappes + train/avion/bateau

@@ -138,7 +138,7 @@ export function TeamPage() {
                     type="button"
                     disabled={!canAfford}
                     onClick={() => hireManager(mgr.buildingId)}
-                    className={`min-h-[42px] shrink-0 rounded-xl border-b-[3px] px-2.5 text-center text-[10.5px] font-extrabold transition active:translate-y-[2px] active:border-b-0 ${
+                    className={`flex min-h-[44px] min-w-[82px] shrink-0 flex-col items-center justify-center rounded-xl border-b-[3px] px-2.5 py-1 text-center text-[10px] font-extrabold transition active:translate-y-[2px] active:border-b-0 ${
                       !built
                         ? 'border-[#D4CCB8] bg-[#EAE2D0] text-[#7D899C]'
                         : canAfford
@@ -146,7 +146,14 @@ export function TeamPage() {
                           : 'border-[#D4CCB8] bg-[#EAE2D0] text-[#64748B]'
                     }`}
                   >
-                    {!built ? 'Bâtir d’abord' : `Embaucher\n${formatMoney(mgr.hireCost)}`}
+                    {!built ? (
+                      <span>Bâtir d&apos;abord</span>
+                    ) : (
+                      <>
+                        <span>Embaucher</span>
+                        <span className="tabular-nums">{formatMoney(mgr.hireCost)}</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>

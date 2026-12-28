@@ -15,8 +15,8 @@
 - [x] Refonte riche des cartes `Infrastructures`, `Managers`, `Spécialistes` & `ChestRevealModal` (`BuildingThumbnail.tsx`, aperçu exact `+X $/s`, mini-portraits équipés)
 
 ## Étape 3 — Vrai Marché Tycoon & Écran Prestige / Bourse
-- [ ] `ShopHubPage.tsx` : Boost `×2` cumulable (`+2 h`, max `12 h`), Coffre Pub `Rare+` (CD `30 min`), Sauts dans le temps (`+30 min` Pub/j, `+1h/+4h/+24h`), Inventaire de Jetons (`×2/×5/×10/×20`), Coffres avec taux de drop transparents
-- [ ] Écran **Prestige / Bourse** (`PrestigeView.tsx` dans l'onglet `Tech / Prestige`)
+- [x] `ShopHubPage.tsx` : Boost `×2` cumulable (`+2 h`, max `12 h`), Coffre Pub `Rare+` (CD `30 min`), Sauts dans le temps (`+30 min` Pub/j, `+1h/+4h/+24h`), Inventaire de Jetons (`×2/×5/×10/×20`), Coffres avec taux de drop transparents
+- [x] Écran **Prestige / Bourse** (`PrestigeView.tsx` dans l'onglet `Tech / Prestige` + pastille `BottomNavBar`)
 
 ## Étape 4 — 6 leviers Pubs, Investisseur VIP, Missions en chaîne & Docs
 - [ ] Bouton flottant **Investisseur VIP (Hélicoptère)** toutes les 3–4 min (`+15 min` revenus contre 1 Pub)

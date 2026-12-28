@@ -1,6 +1,7 @@
 import { Building2, FlaskConical, Map, Store, Users } from 'lucide-react';
 import { BUILDING_ORDER } from '../config/buildings';
 import { MANAGERS } from '../config/managers';
+import { calculateClaimableShares } from '../config/prestige';
 import { RESEARCH_TREE } from '../config/research';
 import { useCityStore } from '../store/useCityStore';
 import type { NavTab } from '../types';
@@ -27,6 +28,7 @@ export function BottomNavBar() {
   const specialists = useCityStore((s) => s.specialists);
   const researchPoints = useCityStore((s) => s.researchPoints);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
+  const runEarned = useCityStore((s) => s.runEarned);
   const canClaimDaily = useCityStore((s) => s.canClaimDaily);
 
   const canHireManager = BUILDING_ORDER.some(
@@ -37,12 +39,14 @@ export function BottomNavBar() {
   );
   const teamDot = canHireManager || hasFreeSpecialist;
 
-  const techDot = RESEARCH_TREE.some(
-    (node) =>
-      !unlockedResearch.includes(node.id) &&
-      (!node.requires || unlockedResearch.includes(node.requires)) &&
-      researchPoints >= node.costRp
-  );
+  const techDot =
+    calculateClaimableShares(runEarned) > 0 ||
+    RESEARCH_TREE.some(
+      (node) =>
+        !unlockedResearch.includes(node.id) &&
+        (!node.requires || unlockedResearch.includes(node.requires)) &&
+        researchPoints >= node.costRp
+    );
 
   const shopDot = canClaimDaily();
 

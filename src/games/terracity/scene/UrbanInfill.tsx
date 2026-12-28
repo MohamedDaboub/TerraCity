@@ -26,6 +26,7 @@ interface LotSpec {
  */
 export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const roofRef = useRef<THREE.InstancedMesh>(null);
   const facadePbr = useMemo(() => getResidentialFacadePBR('#E6E2D9'), []);
 
   const allLots = useMemo<LotSpec[]>(() => {
@@ -79,7 +80,8 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
 
   useEffect(() => {
     const mesh = meshRef.current;
-    if (!mesh) return;
+    const roof = roofRef.current;
+    if (!mesh || !roof) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
     const popFactor = Math.min(2.6, 0.72 + Math.log10(Math.max(10, population)) * 0.45);
@@ -93,27 +95,39 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
       mesh.setMatrixAt(i, dummy.matrix);
       color.set(l.color);
       mesh.setColorAt(i, color);
+
+      dummy.position.set(l.x, h + 0.12, l.z);
+      dummy.scale.set(l.w + 0.1, 0.24, l.d + 0.1);
+      dummy.updateMatrix();
+      roof.setMatrixAt(i, dummy.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
+    roof.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [activeLots, population]);
 
   if (activeLots.length === 0) return null;
 
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[undefined, undefined, activeLots.length]}
-      castShadow
-      receiveShadow
-    >
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial
-        map={facadePbr.map}
-        roughnessMap={facadePbr.roughnessMap}
-        roughness={0.76}
-        metalness={eraId >= 3 ? 0.25 : 0.08}
-      />
-    </instancedMesh>
+    <group>
+      <instancedMesh
+        ref={meshRef}
+        args={[undefined, undefined, activeLots.length]}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={facadePbr.map}
+          roughnessMap={facadePbr.roughnessMap}
+          roughness={0.76}
+          metalness={eraId >= 3 ? 0.25 : 0.08}
+        />
+      </instancedMesh>
+      <instancedMesh ref={roofRef} args={[undefined, undefined, activeLots.length]} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#525B66" roughness={0.86} />
+      </instancedMesh>
+    </group>
   );
 }

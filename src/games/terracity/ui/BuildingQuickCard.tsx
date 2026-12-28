@@ -78,7 +78,7 @@ export function BuildingQuickCard() {
 
   return (
     <div className="animate-slide-up pointer-events-auto absolute inset-x-2.5 bottom-2 z-20">
-      <div className="rounded-[24px] border-2 border-[#E6DFCF] bg-[#FFFDF7]/97 p-3 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.42)] backdrop-blur-md">
+      <div className="rounded-[24px] border-2 border-[#E6DFCF] bg-[#FFFDF7] p-3 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.42)]">
         {/* En-tête */}
         <div className="flex items-start gap-2.5">
           <div

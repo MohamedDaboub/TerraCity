@@ -201,13 +201,13 @@ function GrandSuspensionBridge() {
         <boxGeometry args={[0.35, 0.25, length + 2]} />
         <meshStandardMaterial color="#E2E8F0" />
       </mesh>
-      {/* Rampes d'accès nord et sud */}
-      <mesh position={[0, 1.9, 19.5]} rotation={[0.35, 0, 0]} receiveShadow>
-        <boxGeometry args={[9.4, 0.6, 11.2]} />
+      {/* Rampes d'accès nord et sud parfaitement ancrées aux quais */}
+      <mesh position={[0, 1.9, 18.0]} rotation={[0.28, 0, 0]} receiveShadow>
+        <boxGeometry args={[9.4, 0.6, 13.8]} />
         <meshStandardMaterial color="#333A44" roughness={0.86} />
       </mesh>
-      <mesh position={[0, 1.9, 94.5]} rotation={[-0.35, 0, 0]} receiveShadow>
-        <boxGeometry args={[9.4, 0.6, 11.2]} />
+      <mesh position={[0, 1.9, 96.0]} rotation={[-0.28, 0, 0]} receiveShadow>
+        <boxGeometry args={[9.4, 0.6, 13.8]} />
         <meshStandardMaterial color="#333A44" roughness={0.86} />
       </mesh>
 
@@ -300,22 +300,28 @@ function OppositeShoreCity({ eraId }: { eraId: EraId }) {
         <planeGeometry args={[156, 4.4]} />
         <meshStandardMaterial color="#2D333C" roughness={0.85} />
       </mesh>
-      {/* Skyline évolutive */}
+      {/* Skyline évolutive avec vrais toits béton (pas de fenêtres sur le toit !) */}
       {towers.map(([x, z, w, h, col], i) => {
         const hh = h * heightScale;
         return (
-          <mesh key={i} position={[x, hh / 2, z]} castShadow receiveShadow>
-            <boxGeometry args={[w, hh, w * 0.92]} />
-            <meshStandardMaterial
-              map={glass.map}
-              roughnessMap={glass.roughnessMap}
-              color={col}
-              metalness={0.58}
-              roughness={0.28}
-              emissive="#1E293B"
-              emissiveIntensity={eraId >= 3 ? 0.25 : 0}
-            />
-          </mesh>
+          <group key={i} position={[x, 0, z]}>
+            <mesh position={[0, hh / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[w, hh, w * 0.92]} />
+              <meshStandardMaterial
+                map={glass.map}
+                roughnessMap={glass.roughnessMap}
+                color={col}
+                metalness={0.58}
+                roughness={0.28}
+                emissive="#1E293B"
+                emissiveIntensity={eraId >= 3 ? 0.25 : 0}
+              />
+            </mesh>
+            <mesh position={[0, hh + 0.14, 0]} receiveShadow>
+              <boxGeometry args={[w + 0.15, 0.28, w * 0.92 + 0.15]} />
+              <meshStandardMaterial color="#4B5563" roughness={0.82} metalness={0.25} />
+            </mesh>
+          </group>
         );
       })}
       {/* Phare côtier iconique */}
@@ -457,12 +463,12 @@ function ContinuousWaterBodies({ biome }: { biome: MapBiomeConfig }) {
         <planeGeometry args={[COASTAL_WORLD_SIZE, 300]} />
         <meshPhysicalMaterial
           color={biome.waterDeep}
-          roughness={0.12}
-          metalness={0.28}
-          reflectivity={0.95}
-          clearcoat={0.75}
+          roughness={0.24}
+          metalness={0.2}
+          reflectivity={0.85}
+          clearcoat={0.45}
           normalMap={normalMap}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
         />
       </mesh>
     </group>

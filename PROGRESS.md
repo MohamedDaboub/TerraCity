@@ -32,6 +32,8 @@
 - [x] Section **Modules internes (0 → 10)** dans `BuildingQuickCard.tsx` et `BuildingsPage.tsx`
 
 ## Étape 6 — Vérification navigateur `390×844`
-- [ ] 0 route ni rivière coupée dans l'herbe
-- [ ] Barrage, mer, pont suspendu, ville en face, grand aéroport, train & trafic visibles et animés
-- [ ] Compteur MW réagissant aux améliorations & `0` erreur console
+- [x] `0` route ni rivière coupée dans l'herbe (tunnels montagneux + fleuve continu vers la grande mer)
+- [x] Barrage, mer, pont suspendu, ville en face, phare, éoliennes en mer, grand aéroport, train 5 wagons & trafic instancié tous visibles et animés
+- [x] Compteur **MW** réagissant immédiatement aux améliorations (`178/505 MW` → `178/523 MW` via module *Turbines Haute Puissance* → `178/543 MW` via *Barrage Niv. 2*)
+- [x] Finitions QA : fiche rapide crème opaque (`bg-[#FFFDF7]`), vrais toits béton sur tous les gratte-ciel (`OppositeShoreCity` & `UrbanInfill`), reflets océan plus doux (`normalScale 0.18`), rampes du pont suspendu prolongées
+- [x] `0` erreur console, `0` erreur réseau & `npm run build` vert

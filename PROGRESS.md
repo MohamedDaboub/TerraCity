@@ -17,13 +17,13 @@
 - [x] Commit Git Étape 1
 
 ## Étape 2 — Moteur logique TerraCity Idle (`src/games/terracity/engine/` & `store/`)
-- [ ] Types de domaine `src/games/terracity/types.ts`
-- [ ] Configuration des 6 bâtiments `src/games/terracity/config/buildings.ts`
-- [ ] Formules pures `src/games/terracity/engine/formulas.ts`
-- [ ] Générateur d'événements `src/games/terracity/engine/events.ts`
-- [ ] Utilitaire de formatage français `src/games/terracity/engine/format.ts`
-- [ ] Store Zustand `src/games/terracity/store/useCityStore.ts` (auto-save, offline, événements, boost x2)
-- [ ] Build `npm run build` + Commit Git Étape 2
+- [x] Types de domaine `src/games/terracity/types.ts`
+- [x] Configuration des 6 bâtiments `src/games/terracity/config/buildings.ts`
+- [x] Formules pures `src/games/terracity/engine/formulas.ts`
+- [x] Générateur d'événements `src/games/terracity/engine/events.ts`
+- [x] Utilitaire de formatage français `src/games/terracity/engine/format.ts`
+- [x] Store Zustand `src/games/terracity/store/useCityStore.ts` (auto-save, offline, événements, boost x2)
+- [x] Build `npm run build` + Commit Git Étape 2
 
 ## Étape 3 — Scène 3D interactive & Évolution aux 4 Ères
 - [ ] Diorama terrestre + rivière animée + routes/végétation/lumières aux 4 Ères (`TerrainDiorama.tsx`)

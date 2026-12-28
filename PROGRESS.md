@@ -1,53 +1,43 @@
-# PROGRESS.md — Suivi d'avancement (Sauvegarde Continue)
+# PROGRESS.md — Refonte Majeure Tycoon (TerraCity Idle)
 
-> Mis à jour à la fin de chaque étape, après `npm run build` et commit Git.
+> Sauvegarde continue après chaque étape (`npm run build` + `git commit`).
 
-## Étape 1 — Initialisation, Documentation & Cœur du Hub (`src/core/`)
-- [x] Initialisation Vite + React 18 + TypeScript strict + Tailwind CSS + R3F + Zustand
-- [x] Création de `PROJECT_SPEC.md`
-- [x] Création de `ARCHITECTURE.md`
-- [x] Création de `PROGRESS.md`
-- [x] Création de `CODEX_HANDOFF.md`
-- [x] Création de `src/core/types.ts`
-- [x] Création de `src/core/walletStore.ts` (monnaie commune persistée `localStorage`)
-- [x] Création de `src/core/AdManager.ts` (cooldown, Bannière/Interstitiel/Récompensée, hooks AdMob & UMP)
-- [x] Création de `src/core/gamesList.ts` (catalogue extensible Hub)
-- [x] Création de `src/core/components/AdSimulationModal.tsx`
-- [x] Build `npm run build` validé (zéro erreur TypeScript)
-- [x] Commit Git Étape 1
+## Phase 1 (socle livré)
+- [x] Architecture Hub `src/core/` (`walletStore.ts`, `AdManager.ts`, `gamesList.ts`)
+- [x] Prototype 3D initial & documentation racine
 
-## Étape 2 — Moteur logique TerraCity Idle (`src/games/terracity/engine/` & `store/`)
-- [x] Types de domaine `src/games/terracity/types.ts`
-- [x] Configuration des 6 bâtiments `src/games/terracity/config/buildings.ts`
-- [x] Formules pures `src/games/terracity/engine/formulas.ts`
-- [x] Générateur d'événements `src/games/terracity/engine/events.ts`
-- [x] Utilitaire de formatage français `src/games/terracity/engine/format.ts`
-- [x] Store Zustand `src/games/terracity/store/useCityStore.ts` (auto-save, offline, événements, boost x2)
-- [x] Build `npm run build` + Commit Git Étape 2
+## Refonte Phase 1.5 — Étape 1 : Nouveau moteur Tycoon
+- [x] 9 infrastructures (`residential`, `commercial`, `defense`, `station`, `port`, `airport`, `energy`, `research`, `cityhall`)
+- [x] Cycles de production manuels vs automatisés par 9 Managers dédiés (`config/managers.ts`)
+- [x] 12 Spécialistes/Recrues (`×1,5` à `×20`, doublons & montée de rang, 2 slots/bâtiment) (`config/specialists.ts`)
+- [x] Paliers automatiques (`Niv. 10 ×2`, `Niv. 25 ×2`, `Niv. 50 ×3`, `Niv. 100 ×5`)
+- [x] Arbre de Recherche à 6 technologies en Points de Recherche (`config/research.ts`)
+- [x] Missions & Récompenses quotidiennes 7 jours (`config/missions.ts`)
+- [x] Formule transparente `getBuildingCycleBreakdown` + migration sauvegarde `v1 → v2`
+- [x] Compatibilité temporaire & `npm run build` (en validation)
 
-## Étape 3 — Scène 3D interactive & Évolution aux 4 Ères
-- [x] Diorama terrestre + rivière animée + routes/végétation/lumières aux 4 Ères (`TerrainDiorama.tsx`)
-- [x] 6 bâtiments procéduraux × 4 apparences distinctes + radar rotatif (`ProceduralBuildings.tsx`)
-- [x] Composant universel `BuildingMesh.tsx` prêt pour `.glb` avec ErrorBoundary/fallback
-- [x] Caméra tactile fluide format portrait (`OrbitControls` borné) et éclairages (`TerraCityScene.tsx`)
-- [x] Build `npm run build` + Commit Git Étape 3
+## Refonte Phase 1.5 — Étape 2 : Direction artistique 3D *Stylized Lush 3D*
+- [ ] `ACESFilmicToneMapping`, `PCFSoftShadowMap`, shadow map `2048×2048`, soleil doré `#fff1d0`
+- [ ] Terrain organique multi-niveaux, berges terre/sable chaud, chemins évolutifs
+- [ ] Arbres sculptés en grappes arrondies (3 nuances vert, 0 cône), rochers, troncs, fleurs
+- [ ] Rivière turquoise semi-transparente avec cascade en amont, écume blanche & remous
+- [ ] Train 3D sur boucle ferrée (Gare), Avion 3D + piste/tour (Aéroport), Bateau cargo (Port)
+- [ ] 9 bâtiments détaillés avec `modelUrl?: string` et badges discrets + pièce rebondissante
 
-## Étape 4 — Interface tactile mobile-first (100 % français)
-- [x] HUD supérieur complet (`TopHud.tsx`)
-- [x] Panneau inférieur à onglets + sélecteur `x1` / `x5` / `Max` (`BottomPanel.tsx`)
-- [x] Retour visuel des taps 3D (`FloatingTexts.tsx`)
-- [x] Bouton `Boost x2 (Pub)` avec minuteur 2 min (`BoostButton.tsx`)
-- [x] Bandeau d'événements aléatoires (`EventToast.tsx`)
-- [x] Modal célébration d'Ère + récompense pièces Hub (`EraUpModal.tsx`)
-- [x] Modal gains hors-ligne (`OfflineModal.tsx`)
-- [x] Build `npm run build` + Commit Git Étape 4
+## Refonte Phase 1.5 — Étape 3 : UI mobile multi-pages (5 onglets)
+- [ ] Barre de navigation fixe 5 onglets (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`)
+- [ ] Page 1 Carte plein écran + fiche flottante compacte + boutons rapides (`Boost`, `Coffre`, `Missions`)
+- [ ] Page 2 Infrastructures (onglets Ville / Transports / État & Défense / Énergie & Tech)
+- [ ] Page 3 Managers & Spécialistes (recrutement, tirage animé, affectation 2 slots)
+- [ ] Page 4 Recherche & 4 Ères
+- [ ] Page 5 Boutique & Hub (packs coffres, boosts ×2/×5, récompenses 7 jours, Candivelle)
 
-## Étape 5 — Vérification finale navigateur (390×844)
-- [x] Vérification visuelle mobile portrait `390×844` sans erreur console (0 erreur)
-- [x] Test des améliorations, changement de palier visuel bâtiment & passage d'Ère 1 → 2 (`25 → 75` pièces Hub)
-- [x] Test du modal Boost ×2 pub simulé et du minuteur actif (`×2 · 01:57` → `01:08`)
-- [x] Ajustements visuels : cadrage caméra portrait, nuages abaissés sous le HUD, bulle d'astuce décalée sans chevauchement, contraste badge sélectionné (`bg-slate-950/95`)
-- [x] Vérification finale `npm run build` + Commit Git final
+## Refonte Phase 1.5 — Étape 4 : Équilibrage, intégration pub & documentation relais
+- [ ] Vérification des placements `AdManager` (Boost ×2, Coffre pub, Daily ×2, Offline ×2)
+- [ ] Mise à jour `PROJECT_SPEC.md`, `ARCHITECTURE.md` et `CODEX_HANDOFF.md`
 
-## Problèmes éventuels / Notes de reprise
-- Aucun problème bloquant. Le projet est prêt pour le relais Codex (voir `CODEX_HANDOFF.md` et les balises `// TODO(CODEX):`).
+## Refonte Phase 1.5 — Étape 5 : Vérification navigateur `390×844`
+- [ ] Rendu 3D lumineux + cascade/rivière + arbres en grappes + train/avion/bateau
+- [ ] Test cycle manuel sans manager vs auto avec manager
+- [ ] Test affectation spécialiste (multiplicateur immédiatement visible)
+- [ ] Navigation fluide entre les 5 pages & `0` erreur console

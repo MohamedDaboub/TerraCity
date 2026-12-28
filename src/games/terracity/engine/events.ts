@@ -8,49 +8,44 @@ function makeEventId(): string {
 const DEFENSE_NEUTRALIZED_SCENARIOS = [
   {
     title: 'Incident neutralisé',
-    message: 'Le Ministère de la Défense a bloqué une cyber-intrusion bancaire.',
+    message: 'Le Ministère de la Défense a bloqué une intrusion informatique.',
   },
   {
     title: 'Sûreté exemplaire',
-    message: 'Une panne de signalisation a été contenue avant de ralentir le trafic.',
-  },
-  {
-    title: 'Audit de sécurité réussi',
-    message: 'La ville reçoit une prime civique pour sa protection optimale.',
+    message: 'Trafic sécurisé sans retard : la ville perçoit une prime civique.',
   },
 ] as const;
 
 const SECURITY_ALERT_SCENARIOS = [
   {
     title: 'Alerte sécurité',
-    message: 'Défense insuffisante : des perturbations freinent les revenus (-20 %).',
+    message: 'Défense faible : les bénéfices ralentissent (-20 %). Renforcez le Ministère !',
   },
   {
-    title: 'Perturbation du réseau',
-    message: 'Des incidents locaux ralentissent les commerces. Renforcez la Défense !',
+    title: 'Perturbation locale',
+    message: 'Des incidents freinent les échanges commerciaux (-20 %).',
   },
 ] as const;
 
 const ECONOMIC_SCENARIOS = [
   {
-    title: 'Marché florissant',
-    message: 'Les commerçants attirent de nouveaux visiteurs (+25 % $/s).',
+    title: 'Affluence touristique',
+    message: 'Les visiteurs font décoller les recettes (+25 % pendant 30 s).',
   },
   {
-    title: 'Foire régionale',
-    message: 'L’affluence dope temporairement la fiscalité locale (+25 % $/s).',
+    title: 'Marché florissant',
+    message: 'Forte demande sur les transports et commerces (+25 %).',
   },
 ] as const;
 
 export function generateRandomCityEvent(
   defensePct: number,
-  incomePerSec: number
+  referencePerSec: number
 ): CityEvent {
   const roll = Math.random();
-  const baseReward = Math.max(85, Math.round(incomePerSec * 24));
+  const baseReward = Math.max(120, Math.round(referencePerSec * 22));
 
-  // 50 % d'événements liés à la Défense
-  if (roll < 0.5) {
+  if (roll < 0.45) {
     if (defensePct >= DEFENSE_EVENT_SHIELD_THRESHOLD) {
       const pick =
         DEFENSE_NEUTRALIZED_SCENARIOS[
@@ -61,7 +56,7 @@ export function generateRandomCityEvent(
         kind: 'defense_neutralized',
         title: pick.title,
         message: pick.message,
-        cashDelta: Math.round(baseReward * 1.25),
+        cashDelta: Math.round(baseReward * 1.3),
         incomeMultiplier: 1,
         durationSec: 12,
         remainingSec: 12,
@@ -84,11 +79,10 @@ export function generateRandomCityEvent(
       remainingSec: 25,
       resolvedByDefense: false,
       canResolveEarly: true,
-      resolveCost: Math.max(30, Math.round(incomePerSec * 8)),
+      resolveCost: Math.max(40, Math.round(referencePerSec * 8)),
     };
   }
 
-  // 28 % boom économique temporaire
   if (roll < 0.78) {
     const pick = ECONOMIC_SCENARIOS[Math.floor(Math.random() * ECONOMIC_SCENARIOS.length)];
     return {
@@ -106,12 +100,11 @@ export function generateRandomCityEvent(
     };
   }
 
-  // 22 % subvention civique instantanée
   return {
     id: makeEventId(),
     kind: 'civic_grant',
-    title: 'Subvention civique',
-    message: 'La région récompense le dynamisme de votre cité par une dotation directe.',
+    title: 'Subvention régionale',
+    message: 'Dotation directe pour récompenser l’expansion de TerraCity.',
     cashDelta: baseReward,
     incomeMultiplier: 1,
     durationSec: 10,

@@ -37,7 +37,7 @@ function SceneContents() {
   const lastUpgradedAt = useCityStore((s) => s.lastUpgradedAt);
   const lastTappedId = useCityStore((s) => s.lastTappedId);
   const lastTappedAt = useCityStore((s) => s.lastTappedAt);
-  const tapBuilding = useCityStore((s) => s.tapBuilding);
+  const interactBuilding = useCityStore((s) => s.interactBuilding);
 
   const population = getPopulation(levels);
   const era = getEraForPopulation(population);
@@ -50,7 +50,7 @@ function SceneContents() {
 
       {/* Éclairage 3 points type maquette d'architecte */}
       <hemisphereLight
-        args={[era.theme.skyTop, era.theme.groundColor, era.theme.ambientIntensity]}
+        args={[era.theme.hemiSky, era.theme.hemiGround, era.theme.hemiIntensity]}
       />
       <directionalLight
         castShadow
@@ -82,7 +82,7 @@ function SceneContents() {
           defenseBonusActive={bonusActive}
           lastUpgradedAt={lastUpgradedId === def.id ? lastUpgradedAt : 0}
           lastTappedAt={lastTappedId === def.id ? lastTappedAt : 0}
-          onTap={tapBuilding}
+          onTap={interactBuilding}
         />
       ))}
 

@@ -4,6 +4,7 @@ const TONE_CLASS = {
   cash: 'text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]',
   hub: 'text-sky-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]',
   defense: 'text-emerald-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]',
+  rp: 'text-violet-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]',
   alert: 'text-rose-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]',
 } as const;
 

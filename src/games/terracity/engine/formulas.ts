@@ -1,13 +1,18 @@
-import { BUILDINGS } from '../config/buildings';
+import { BUILDING_ORDER, BUILDINGS } from '../config/buildings';
+import { getSpecialistMultiplier } from '../config/specialists';
 import type {
+  BuildingBooleans,
   BuildingId,
   BuildingLevels,
   BulkCostResult,
   BuyMode,
+  CityIncomeSummary,
+  CycleBreakdown,
   EraDefinition,
   EraId,
-  IncomeBreakdown,
   OfflineReport,
+  OwnedSpecialist,
+  ResearchNodeDefinition,
   VisualTier,
 } from '../types';
 
@@ -16,12 +21,22 @@ export const DEFENSE_BONUS_MULTIPLIER = 1.5;
 export const DEFENSE_EVENT_SHIELD_THRESHOLD = 60;
 export const MAX_ENERGY_COST_REDUCTION = 0.35;
 export const AD_BOOST_DURATION_SEC = 120;
+export const HUB_X5_BOOST_DURATION_SEC = 180;
+export const HUB_X5_BOOST_COST = 20;
+export const HUB_EPIC_CHEST_COST = 35;
 export const BASE_MAX_OFFLINE_SEC = 2 * 3600;
 export const RESEARCH_OFFLINE_BONUS_SEC = 30 * 60;
-export const HARD_MAX_OFFLINE_SEC = 12 * 3600;
+export const HARD_MAX_OFFLINE_SEC = 16 * 3600;
 export const MIN_OFFLINE_TRIGGER_SEC = 30;
-export const OFFLINE_EFFICIENCY = 0.6;
+export const OFFLINE_EFFICIENCY = 0.65;
 export const MAX_BULK_BUY_COUNT = 100;
+
+export const LEVEL_MILESTONES: readonly { level: number; mult: number }[] = [
+  { level: 10, mult: 2 },
+  { level: 25, mult: 2 },
+  { level: 50, mult: 3 },
+  { level: 100, mult: 5 },
+] as const;
 
 export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   {
@@ -31,21 +46,26 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
     minPop: 0,
     nextThreshold: 100,
     hubReward: 0,
-    description: 'Un plateau verdoyant traversé par des chemins en terre. Tout reste à bâtir.',
-    unlockSummary: 'Départ — Ambiance rurale naturelle',
+    description: 'Un vallon verdoyant baigné de soleil, prêt à accueillir vos premiers quartiers.',
+    unlockSummary: 'Chemins en terre, cascade turquoise & nature sauvage',
     accentHex: '#22C55E',
     theme: {
-      skyTop: '#56A3D9',
-      skyBottom: '#CBEAF7',
-      fogColor: '#C9E7F4',
-      groundColor: '#76B852',
-      groundAccent: '#5E9D41',
-      roadColor: '#BFA07A',
-      ambientIntensity: 0.72,
-      sunColor: '#FFF5DC',
-      sunIntensity: 1.55,
-      sunPosition: [11, 16, 9],
-      waterColor: '#3BAAD9',
+      skyTop: '#3887D9',
+      skyMid: '#7DC4F2',
+      skyBottom: '#DDF2FA',
+      fogColor: '#D4ECF7',
+      groundColor: '#76C14F',
+      groundAccent: '#61AD3E',
+      groundHill: '#5A9E3B',
+      roadColor: '#C9A77C',
+      waterColor: '#1CC6D6',
+      waterDeep: '#0B8CA8',
+      sunColor: '#FFF1D0',
+      sunIntensity: 2.35,
+      sunPosition: [14, 19, 12],
+      hemiSky: '#BBE6FF',
+      hemiGround: '#8D7A58',
+      hemiIntensity: 1.05,
       emissiveLevel: 0,
     },
   },
@@ -56,21 +76,26 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
     minPop: 100,
     nextThreshold: 500,
     hubReward: 50,
-    description: 'Des routes pavées relient les quartiers tandis que parcs et fontaines fleurissent.',
-    unlockSummary: 'Routes pavées, parcs arborés & ciel doré',
+    description: 'Les routes pavées remplacent la terre, la fontaine s’anime et la vie urbaine s’installe.',
+    unlockSummary: 'Routes pavées, fontaine centrale & ciel doré',
     accentHex: '#F59E0B',
     theme: {
-      skyTop: '#3E87C9',
-      skyBottom: '#FFE6C2',
+      skyTop: '#2E7AC9',
+      skyMid: '#7EB9E8',
+      skyBottom: '#FFECD1',
       fogColor: '#F3DFC4',
-      groundColor: '#67B34B',
-      groundAccent: '#4C9136',
-      roadColor: '#9E9A90',
-      ambientIntensity: 0.74,
-      sunColor: '#FFE5B4',
-      sunIntensity: 1.72,
-      sunPosition: [13, 14, 10],
-      waterColor: '#2E9FD4',
+      groundColor: '#69B849',
+      groundAccent: '#529E37',
+      groundHill: '#4A8E34',
+      roadColor: '#ABA59B',
+      waterColor: '#18BDD1',
+      waterDeep: '#0D7F9C',
+      sunColor: '#FFE8BE',
+      sunIntensity: 2.45,
+      sunPosition: [15, 17, 13],
+      hemiSky: '#D9EEFF',
+      hemiGround: '#99805B',
+      hemiIntensity: 1.05,
       emissiveLevel: 0.15,
     },
   },
@@ -81,22 +106,26 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
     minPop: 500,
     nextThreshold: 2500,
     hubReward: 120,
-    description:
-      'Des avenues asphaltées s’illuminent au crépuscule avec circulation et tours élancées.',
-    unlockSummary: 'Avenues asphaltées, lampadaires & trafic',
+    description: 'Avenues asphaltées, lampadaires lumineux et essor logistique transforment la vallée.',
+    unlockSummary: 'Avenues asphaltées, lampadaires & circulation',
     accentHex: '#0EA5E9',
     theme: {
-      skyTop: '#243F6B',
-      skyBottom: '#E09A7B',
-      fogColor: '#B38982',
-      groundColor: '#4E8C54',
-      groundAccent: '#3C7041',
-      roadColor: '#3C4654',
-      ambientIntensity: 0.62,
-      sunColor: '#FFD1A1',
-      sunIntensity: 1.45,
-      sunPosition: [-11, 10, 11],
-      waterColor: '#226FA3',
+      skyTop: '#2A589C',
+      skyMid: '#6E99CC',
+      skyBottom: '#F5C49E',
+      fogColor: '#DFBFA5',
+      groundColor: '#5BA951',
+      groundAccent: '#489042',
+      groundHill: '#3F7E3E',
+      roadColor: '#3E4858',
+      waterColor: '#1BA8C7',
+      waterDeep: '#0D6A8F',
+      sunColor: '#FFD9AE',
+      sunIntensity: 2.25,
+      sunPosition: [-14, 15, 14],
+      hemiSky: '#C7DCFF',
+      hemiGround: '#7C6C54',
+      hemiIntensity: 0.98,
       emissiveLevel: 0.65,
     },
   },
@@ -107,22 +136,26 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
     minPop: 2500,
     nextThreshold: null,
     hubReward: 300,
-    description:
-      'Une métropole monumentale rayonnante, protégée par son arche lumineuse et ses monuments.',
-    unlockSummary: 'Monument central, arche lumineuse & prestige',
+    description: 'Une capitale radieuse, couronnée de son arche lumineuse et de ses monuments de prestige.',
+    unlockSummary: 'Monument lumineux, arche dorée & avenues éclairées',
     accentHex: '#8B5CF6',
     theme: {
-      skyTop: '#16284F',
-      skyBottom: '#5D8ED6',
-      fogColor: '#4C76B8',
-      groundColor: '#46966C',
-      groundAccent: '#357756',
-      roadColor: '#2B3547',
-      ambientIntensity: 0.72,
-      sunColor: '#E0F2FE',
-      sunIntensity: 1.65,
-      sunPosition: [10, 16, 12],
-      waterColor: '#1E88C9',
+      skyTop: '#20458A',
+      skyMid: '#5693D4',
+      skyBottom: '#D3E5FA',
+      fogColor: '#B5D0ED',
+      groundColor: '#4BA871',
+      groundAccent: '#3C8F5F',
+      groundHill: '#337A53',
+      roadColor: '#2F3B4F',
+      waterColor: '#1EC9E0',
+      waterDeep: '#0F7FA8',
+      sunColor: '#FFF5DD',
+      sunIntensity: 2.4,
+      sunPosition: [13, 19, 14],
+      hemiSky: '#C9E5FF',
+      hemiGround: '#6B7E74',
+      hemiIntensity: 1.05,
       emissiveLevel: 1.0,
     },
   },
@@ -134,23 +167,42 @@ export function getEraById(id: EraId): EraDefinition {
 
 export function getVisualTier(level: number): VisualTier {
   if (level <= 0) return 0;
-  if (level <= 4) return 1;
-  if (level <= 9) return 2;
+  if (level < 10) return 1;
+  if (level < 25) return 2;
   return 3;
 }
 
-export function getNextTierLabel(level: number): string | null {
-  if (level <= 0) return 'Construction Niv. 1';
-  if (level < 5) return 'Palier visuel Niv. 5';
-  if (level < 10) return 'Palier monumental Niv. 10';
+export function getMilestoneMultiplier(level: number): number {
+  let mult = 1;
+  for (const m of LEVEL_MILESTONES) {
+    if (level >= m.level) mult *= m.mult;
+  }
+  return mult;
+}
+
+export function getNextMilestone(level: number): {
+  target: number;
+  mult: number;
+  prev: number;
+  pct: number;
+} | null {
+  let prev = 0;
+  for (const m of LEVEL_MILESTONES) {
+    if (level < m.level) {
+      const span = Math.max(1, m.level - prev);
+      const pct = Math.min(100, Math.round(((level - prev) / span) * 100));
+      return { target: m.level, mult: m.mult, prev, pct };
+    }
+    prev = m.level;
+  }
   return null;
 }
 
-export function getNextTierTarget(level: number): number | null {
-  if (level <= 0) return 1;
-  if (level < 5) return 5;
-  if (level < 10) return 10;
-  return null;
+export function getNextTierLabel(level: number): string | null {
+  if (level <= 0) return 'Construire (Niv. 1)';
+  const next = getNextMilestone(level);
+  if (!next) return 'Palier maximal';
+  return `Niv. ${next.target} : ×${next.mult}`;
 }
 
 export function getEraForPopulation(population: number): EraDefinition {
@@ -177,17 +229,47 @@ export function getEraProgress(population: number): {
   return { era, percent, remainingPop: Math.max(0, era.nextThreshold - population) };
 }
 
-export function getEnergyCostReduction(energyLevel: number): number {
-  return Math.min(MAX_ENERGY_COST_REDUCTION, Math.max(0, energyLevel) * 0.03);
+export function hasResearch(
+  unlockedResearch: readonly ResearchNodeDefinition['id'][],
+  id: ResearchNodeDefinition['id']
+): boolean {
+  return unlockedResearch.includes(id);
+}
+
+export function getEnergyStats(levels: BuildingLevels): {
+  produced: number;
+  used: number;
+  deficit: boolean;
+  reductionPct: number;
+} {
+  const produced = Math.max(0, levels.energy) * BUILDINGS.energy.energyProvided + 10;
+  let used = 0;
+  for (const id of BUILDING_ORDER) {
+    if (levels[id] > 0) {
+      used += BUILDINGS[id].energyRequired + Math.floor(Math.max(0, levels[id] - 1) * 0.45);
+    }
+  }
+  const reductionPct = Math.min(MAX_ENERGY_COST_REDUCTION, Math.max(0, levels.energy) * 0.025);
+  return { produced, used, deficit: used > produced, reductionPct };
+}
+
+export function getCostDiscountMultiplier(
+  levels: BuildingLevels,
+  unlockedResearch: readonly ResearchNodeDefinition['id'][]
+): number {
+  const energyDisc = getEnergyStats(levels).reductionPct;
+  const researchDisc = hasResearch(unlockedResearch, 'cost_reduction_1') ? 0.15 : 0;
+  return Math.max(0.5, 1 - energyDisc - researchDisc);
 }
 
 export function getUpgradeCost(
   buildingId: BuildingId,
   currentLevel: number,
-  energyLevel: number
+  levels: BuildingLevels,
+  unlockedResearch: readonly ResearchNodeDefinition['id'][]
 ): number {
   const def = BUILDINGS[buildingId];
-  const discountMult = 1 - getEnergyCostReduction(energyLevel);
+  const discountMult = getCostDiscountMultiplier(levels, unlockedResearch);
   const raw = def.baseCost * Math.pow(def.growth, Math.max(0, currentLevel)) * discountMult;
   return Math.max(1, Math.floor(raw));
 }
@@ -195,35 +277,35 @@ export function getUpgradeCost(
 export function getBulkUpgradeCost(
   buildingId: BuildingId,
   currentLevel: number,
-  energyLevel: number,
+  levels: BuildingLevels,
+  unlockedResearch: readonly ResearchNodeDefinition['id'][],
   budget: number,
   mode: BuyMode
 ): BulkCostResult {
   if (mode === 'x1') {
-    const totalCost = getUpgradeCost(buildingId, currentLevel, energyLevel);
+    const totalCost = getUpgradeCost(buildingId, currentLevel, levels, unlockedResearch);
     return { count: 1, totalCost, canAfford: budget >= totalCost };
   }
 
-  if (mode === 'x5') {
+  if (mode === 'x10') {
     let totalCost = 0;
-    for (let i = 0; i < 5; i += 1) {
-      totalCost += getUpgradeCost(buildingId, currentLevel + i, energyLevel);
+    for (let i = 0; i < 10; i += 1) {
+      totalCost += getUpgradeCost(buildingId, currentLevel + i, levels, unlockedResearch);
     }
-    return { count: 5, totalCost, canAfford: budget >= totalCost };
+    return { count: 10, totalCost, canAfford: budget >= totalCost };
   }
 
-  // Mode 'max' : achète le maximum possible avec le budget actuel (au moins 1 affiché si trop cher)
   let totalCost = 0;
   let count = 0;
   while (count < MAX_BULK_BUY_COUNT) {
-    const next = getUpgradeCost(buildingId, currentLevel + count, energyLevel);
+    const next = getUpgradeCost(buildingId, currentLevel + count, levels, unlockedResearch);
     if (totalCost + next > budget) break;
     totalCost += next;
     count += 1;
   }
 
   if (count === 0) {
-    const singleCost = getUpgradeCost(buildingId, currentLevel, energyLevel);
+    const singleCost = getUpgradeCost(buildingId, currentLevel, levels, unlockedResearch);
     return { count: 1, totalCost: singleCost, canAfford: false };
   }
 
@@ -233,9 +315,9 @@ export function getBulkUpgradeCost(
 export function getPopulation(levels: BuildingLevels): number {
   let residentialPop = 0;
   for (let i = 1; i <= Math.max(0, levels.residential); i += 1) {
-    residentialPop += 14 + Math.floor(4.5 * Math.pow(i, 1.18));
+    residentialPop += 14 + Math.floor(4.2 * Math.pow(i, 1.15));
   }
-  const cityHallPop = Math.max(0, levels.cityhall) * 6;
+  const cityHallPop = Math.max(0, levels.cityhall) * 8;
   const multiplier = 1 + Math.max(0, levels.cityhall) * 0.04;
   return Math.floor((residentialPop + cityHallPop) * multiplier);
 }
@@ -254,87 +336,220 @@ export function getDefenseMultiplier(defensePct: number): number {
   return isDefenseBonusActive(defensePct) ? DEFENSE_BONUS_MULTIPLIER : 1;
 }
 
-export function getIncomeBreakdown(
-  levels: BuildingLevels,
-  isAdBoostActive: boolean,
-  eventIncomeMultiplier = 1
-): IncomeBreakdown {
-  const pop = getPopulation(levels);
-  const defensePct = getDefensePercent(levels);
-  const comLevel = Math.max(0, levels.commercial);
-  const commercialBase = comLevel * 4.2 * (1 + 0.14 * Math.max(0, comLevel - 1));
-  const cityHallBase = Math.max(0, levels.cityhall) * 1.8;
-  const populationBase = pop * 0.12;
-  const rawBase = commercialBase + cityHallBase + populationBase;
+export function getUnlockedSpecialistSlots(
+  level: number,
+  unlockedResearch: readonly ResearchNodeDefinition['id'][]
+): 0 | 1 | 2 {
+  if (level <= 0) return 0;
+  if (level >= 25 || hasResearch(unlockedResearch, 'extra_specialist_slot')) return 2;
+  return 1;
+}
 
-  const energyMult = 1 + Math.max(0, levels.energy) * 0.08;
-  const researchMult = 1 + Math.max(0, levels.research) * 0.14;
-  const cityHallMult = 1 + Math.max(0, levels.cityhall) * 0.07;
-  const defenseMult = getDefenseMultiplier(defensePct);
-  const adBoostMult = isAdBoostActive ? 2 : 1;
+export function getAssignedSpecialists(
+  specialists: Record<string, OwnedSpecialist>,
+  buildingId: BuildingId
+): OwnedSpecialist[] {
+  return Object.values(specialists)
+    .filter((s) => s.assignedBuildingId === buildingId)
+    .sort((a, b) => (a.slotIndex ?? 0) - (b.slotIndex ?? 0));
+}
 
-  const passiveNoBoostPerSec =
-    rawBase * energyMult * researchMult * cityHallMult * defenseMult;
-  const totalPerSec = passiveNoBoostPerSec * adBoostMult * eventIncomeMultiplier;
+export function getBuildingSpecialistMultiplier(
+  specialists: Record<string, OwnedSpecialist>,
+  buildingId: BuildingId
+): number {
+  const assigned = getAssignedSpecialists(specialists, buildingId);
+  if (assigned.length === 0) return 1;
+  return assigned.reduce((acc, s) => acc * getSpecialistMultiplier(s.id, s.rank), 1);
+}
+
+export function getBuildingCycleBreakdown(params: {
+  buildingId: BuildingId;
+  levels: BuildingLevels;
+  specialists: Record<string, OwnedSpecialist>;
+  unlockedResearch: readonly ResearchNodeDefinition['id'][];
+  boostMultiplier: 1 | 2 | 5;
+  eventIncomeMultiplier?: number;
+}): CycleBreakdown {
+  const {
+    buildingId,
+    levels,
+    specialists,
+    unlockedResearch,
+    boostMultiplier,
+    eventIncomeMultiplier = 1,
+  } = params;
+
+  const def = BUILDINGS[buildingId];
+  const level = Math.max(0, levels[buildingId]);
+
+  if (level === 0) {
+    return {
+      basePayout: 0,
+      milestoneMult: 1,
+      specialistMult: 1,
+      defenseMult: 1,
+      researchMult: 1,
+      cityHallMult: 1,
+      transportMult: 1,
+      energyPenaltyMult: 1,
+      adBoostMult: boostMultiplier,
+      eventMult: eventIncomeMultiplier,
+      totalMultiplier: 1,
+      payoutPerCycle: 0,
+      rpPerCycle: 0,
+      effectiveCycleSec: def.baseCycleSec,
+      equivalentPerSec: 0,
+    };
+  }
+
+  const basePayout = def.basePayout * level * (1 + 0.08 * Math.max(0, level - 1));
+  const milestoneMult = getMilestoneMultiplier(level);
+  const specialistMult = getBuildingSpecialistMultiplier(specialists, buildingId);
+  const defenseMult = getDefenseMultiplier(getDefensePercent(levels));
+
+  const isTransport = buildingId === 'station' || buildingId === 'port' || buildingId === 'airport';
+  const researchBoom = hasResearch(unlockedResearch, 'global_boom') ? 1.6 : 1;
+  const transportTech =
+    isTransport && hasResearch(unlockedResearch, 'train_express') ? 1.5 : 1;
+  const researchMult = (1 + Math.max(0, levels.research) * 0.08) * researchBoom * transportTech;
+
+  const cityHallMult =
+    buildingId === 'cityhall' ? 1 : 1 + Math.max(0, levels.cityhall) * 0.08;
+  const transportMult =
+    buildingId === 'commercial' ? 1 + Math.max(0, levels.station) * 0.08 : 1;
+
+  const energy = getEnergyStats(levels);
+  const energyPenaltyMult = energy.deficit ? 0.78 : 1;
+
+  const totalMultiplier =
+    milestoneMult *
+    specialistMult *
+    defenseMult *
+    researchMult *
+    cityHallMult *
+    transportMult *
+    energyPenaltyMult *
+    boostMultiplier *
+    eventIncomeMultiplier;
+
+  const payoutPerCycle = Math.max(1, Math.round(basePayout * totalMultiplier));
+
+  const speedBonus = hasResearch(unlockedResearch, 'production_speed_1') ? 1.25 : 1;
+  const effectiveCycleSec = Math.max(0.8, def.baseCycleSec / speedBonus);
+  const rpPerCycle =
+    buildingId === 'research'
+      ? Math.max(1, Math.round((0.8 + level * 0.55) * specialistMult * (boostMultiplier > 1 ? 1.5 : 1)))
+      : 0;
 
   return {
-    commercialBase,
-    cityHallBase,
-    populationBase,
-    rawBase,
-    energyMult,
+    basePayout,
+    milestoneMult,
+    specialistMult,
+    defenseMult,
     researchMult,
     cityHallMult,
-    defenseMult,
-    adBoostMult,
+    transportMult,
+    energyPenaltyMult,
+    adBoostMult: boostMultiplier,
     eventMult: eventIncomeMultiplier,
-    totalPerSec,
-    passiveNoBoostPerSec,
+    totalMultiplier,
+    payoutPerCycle,
+    rpPerCycle,
+    effectiveCycleSec,
+    equivalentPerSec: payoutPerCycle / effectiveCycleSec,
   };
 }
 
-export function getIncomePerSecond(
-  levels: BuildingLevels,
-  isAdBoostActive: boolean,
-  eventIncomeMultiplier = 1
-): number {
-  return getIncomeBreakdown(levels, isAdBoostActive, eventIncomeMultiplier).totalPerSec;
+export function getCityIncomeSummary(params: {
+  levels: BuildingLevels;
+  managersHired: BuildingBooleans;
+  specialists: Record<string, OwnedSpecialist>;
+  unlockedResearch: readonly ResearchNodeDefinition['id'][];
+  boostMultiplier: 1 | 2 | 5;
+  eventIncomeMultiplier?: number;
+}): CityIncomeSummary {
+  let totalAutomatedPerSec = 0;
+  let totalPotentialPerSec = 0;
+  let rpPerSec = 0;
+
+  for (const id of BUILDING_ORDER) {
+    if (params.levels[id] <= 0) continue;
+    const b = getBuildingCycleBreakdown({
+      buildingId: id,
+      levels: params.levels,
+      specialists: params.specialists,
+      unlockedResearch: params.unlockedResearch,
+      boostMultiplier: params.boostMultiplier,
+      eventIncomeMultiplier: params.eventIncomeMultiplier,
+    });
+    totalPotentialPerSec += b.equivalentPerSec;
+    if (params.managersHired[id]) {
+      totalAutomatedPerSec += b.equivalentPerSec;
+      rpPerSec += b.rpPerCycle / b.effectiveCycleSec;
+    }
+  }
+
+  const energy = getEnergyStats(params.levels);
+  return {
+    totalAutomatedPerSec,
+    totalPotentialPerSec,
+    rpPerSec,
+    energyProduced: energy.produced,
+    energyUsed: energy.used,
+    energyDeficit: energy.deficit,
+  };
 }
 
-export function getTapIncome(
-  levels: BuildingLevels,
-  buildingId: BuildingId,
-  isAdBoostActive: boolean,
-  eventIncomeMultiplier = 1
+export function getMaxOfflineSeconds(
+  researchLevel: number,
+  unlockedResearch: readonly ResearchNodeDefinition['id'][]
 ): number {
-  const incomePerSec = getIncomePerSecond(levels, isAdBoostActive, eventIncomeMultiplier);
-  const buildingLevel = Math.max(0, levels[buildingId]);
-  return Math.max(2, Math.round(incomePerSec * 0.65 + 2 + buildingLevel * 1.2));
-}
-
-export function getMaxOfflineSeconds(researchLevel: number): number {
+  const techBonus = hasResearch(unlockedResearch, 'offline_extension') ? 4 * 3600 : 0;
   return Math.min(
     HARD_MAX_OFFLINE_SEC,
-    BASE_MAX_OFFLINE_SEC + Math.max(0, researchLevel) * RESEARCH_OFFLINE_BONUS_SEC
+    BASE_MAX_OFFLINE_SEC + Math.max(0, researchLevel) * RESEARCH_OFFLINE_BONUS_SEC + techBonus
   );
 }
 
-export function calculateOfflineReport(
-  levels: BuildingLevels,
-  elapsedSec: number
-): OfflineReport | null {
-  if (!Number.isFinite(elapsedSec) || elapsedSec < MIN_OFFLINE_TRIGGER_SEC) {
+export function calculateOfflineReport(params: {
+  levels: BuildingLevels;
+  managersHired: BuildingBooleans;
+  specialists: Record<string, OwnedSpecialist>;
+  unlockedResearch: readonly ResearchNodeDefinition['id'][];
+  elapsedSec: number;
+}): OfflineReport | null {
+  if (!Number.isFinite(params.elapsedSec) || params.elapsedSec < MIN_OFFLINE_TRIGGER_SEC) {
     return null;
   }
-  const maxOfflineSec = getMaxOfflineSeconds(levels.research);
-  const cappedSec = Math.min(Math.floor(elapsedSec), maxOfflineSec);
-  const passiveRate = getIncomeBreakdown(levels, false, 1).passiveNoBoostPerSec;
-  const baseEarned = Math.max(5, Math.floor(passiveRate * cappedSec * OFFLINE_EFFICIENCY));
+  const automatedCount = BUILDING_ORDER.filter(
+    (id) => params.levels[id] > 0 && params.managersHired[id]
+  ).length;
+  if (automatedCount === 0) return null;
+
+  const summary = getCityIncomeSummary({
+    levels: params.levels,
+    managersHired: params.managersHired,
+    specialists: params.specialists,
+    unlockedResearch: params.unlockedResearch,
+    boostMultiplier: 1,
+    eventIncomeMultiplier: 1,
+  });
+
+  const maxOfflineSec = getMaxOfflineSeconds(params.levels.research, params.unlockedResearch);
+  const cappedSec = Math.min(Math.floor(params.elapsedSec), maxOfflineSec);
+  const baseEarned = Math.max(
+    10,
+    Math.floor(summary.totalAutomatedPerSec * cappedSec * OFFLINE_EFFICIENCY)
+  );
+  const rpEarned = Math.floor(summary.rpPerSec * cappedSec * OFFLINE_EFFICIENCY);
 
   return {
-    elapsedSec: Math.floor(elapsedSec),
+    elapsedSec: Math.floor(params.elapsedSec),
     cappedSec,
     maxOfflineSec,
     baseEarned,
+    rpEarned,
+    automatedCount,
   };
 }

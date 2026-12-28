@@ -2,9 +2,9 @@ import { Coins, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
 import { useWalletStore } from '@core/index';
 import { formatMoney, formatPopulation, formatRate } from '../engine/format';
 import {
+  getCityIncomeSummary,
   getDefensePercent,
   getEraProgress,
-  getIncomeBreakdown,
   getPopulation,
   isDefenseBonusActive,
 } from '../engine/formulas';
@@ -21,12 +21,19 @@ export function TopHud() {
   const { era, percent, remainingPop } = getEraProgress(population);
   const defensePct = getDefensePercent(levels);
   const defenseActive = isDefenseBonusActive(defensePct);
+  const managersHired = useCityStore((s) => s.managersHired);
+  const specialists = useCityStore((s) => s.specialists);
+  const unlockedResearch = useCityStore((s) => s.unlockedResearch);
+  const boostMultiplier = useCityStore((s) => s.boostMultiplier);
   const isBoostActive = boostRemainingSec > 0;
-  const income = getIncomeBreakdown(
+  const summary = getCityIncomeSummary({
     levels,
-    isBoostActive,
-    activeEvent?.incomeMultiplier ?? 1
-  );
+    managersHired,
+    specialists,
+    unlockedResearch,
+    boostMultiplier: isBoostActive ? boostMultiplier : 1,
+    eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
+  });
 
   return (
     <header className="safe-top pointer-events-none relative z-20 px-3 pt-2">
@@ -102,7 +109,7 @@ export function TopHud() {
               }`}
             >
               {isBoostActive && <Zap className="h-2.5 w-2.5 fill-amber-300" />}
-              +{formatRate(income.totalPerSec)}
+              +{formatRate(summary.totalPotentialPerSec)}
             </p>
           </div>
 

@@ -18,7 +18,10 @@ export function formatMoney(value: number, compact = true): string {
   if (abs < 1_000_000_000) {
     return `${sign}${frOneDecimal.format(abs / 1_000_000)} M$`;
   }
-  return `${sign}${frOneDecimal.format(abs / 1_000_000_000)} Md$`;
+  if (abs < 1_000_000_000_000) {
+    return `${sign}${frOneDecimal.format(abs / 1_000_000_000)} Md$`;
+  }
+  return `${sign}${frOneDecimal.format(abs / 1_000_000_000_000)} T$`;
 }
 
 export function formatRate(value: number): string {
@@ -27,6 +30,12 @@ export function formatRate(value: number): string {
     return `${frOneDecimal.format(safe)} $/s`;
   }
   return `${formatMoney(safe)}/s`;
+}
+
+export function formatMultiplier(value: number): string {
+  const safe = Number.isFinite(value) ? value : 1;
+  if (safe >= 100) return `×${frNumber.format(Math.round(safe))}`;
+  return `×${frOneDecimal.format(safe)}`;
 }
 
 export function formatPopulation(value: number): string {

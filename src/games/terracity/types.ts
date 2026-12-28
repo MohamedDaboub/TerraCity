@@ -2,39 +2,52 @@ export type BuildingId =
   | 'residential'
   | 'commercial'
   | 'defense'
+  | 'station'
+  | 'port'
+  | 'airport'
   | 'energy'
   | 'research'
   | 'cityhall';
 
 export type BuildingCategory =
   | 'all'
-  | 'population'
-  | 'economy'
-  | 'defense'
-  | 'infrastructure'
-  | 'research';
+  | 'city'
+  | 'transport'
+  | 'state'
+  | 'energy_tech';
 
-export type BuyMode = 'x1' | 'x5' | 'max';
+export type BuyMode = 'x1' | 'x10' | 'max';
 
-/** Palier visuel 3D : 0 (terrain vide), 1 (Niv. 1-4), 2 (Niv. 5-9), 3 (Niv. 10+) */
+/** Palier visuel 3D : 0 (terrain vide), 1 (Niv. 1-9), 2 (Niv. 10-24), 3 (Niv. 25+) */
 export type VisualTier = 0 | 1 | 2 | 3;
 
 export type EraId = 1 | 2 | 3 | 4;
 
+export type NavTab = 'map' | 'buildings' | 'team' | 'research' | 'shop';
+
+export type SpecialistRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
 export type BuildingLevels = Record<BuildingId, number>;
+export type BuildingBooleans = Record<BuildingId, boolean>;
+export type BuildingNumbers = Record<BuildingId, number>;
 
 export interface EraTheme {
   skyTop: string;
+  skyMid: string;
   skyBottom: string;
   fogColor: string;
   groundColor: string;
   groundAccent: string;
+  groundHill: string;
   roadColor: string;
-  ambientIntensity: number;
+  waterColor: string;
+  waterDeep: string;
   sunColor: string;
   sunIntensity: number;
   sunPosition: [number, number, number];
-  waterColor: string;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
   emissiveLevel: number;
 }
 
@@ -62,6 +75,10 @@ export interface BuildingDefinition {
   accentHex: string;
   baseCost: number;
   growth: number;
+  basePayout: number;
+  baseCycleSec: number;
+  energyRequired: number;
+  energyProvided: number;
   position: [number, number, number];
   rotationY: number;
   footprint: [number, number];
@@ -71,25 +88,98 @@ export interface BuildingDefinition {
   modelUrls?: Partial<Record<Exclude<VisualTier, 0>, string>>;
 }
 
+export interface ManagerDefinition {
+  id: string;
+  buildingId: BuildingId;
+  name: string;
+  title: string;
+  description: string;
+  hireCost: number;
+  accentHex: string;
+}
+
+export interface SpecialistDefinition {
+  id: string;
+  name: string;
+  role: string;
+  rarity: SpecialistRarity;
+  baseMultiplier: number;
+  flavor: string;
+  accentHex: string;
+}
+
+export interface OwnedSpecialist {
+  id: string;
+  rank: number;
+  copies: number;
+  assignedBuildingId: BuildingId | null;
+  slotIndex: 0 | 1 | null;
+}
+
+export interface ResearchNodeDefinition {
+  id:
+    | 'production_speed_1'
+    | 'cost_reduction_1'
+    | 'train_express'
+    | 'offline_extension'
+    | 'extra_specialist_slot'
+    | 'global_boom';
+  name: string;
+  description: string;
+  costRp: number;
+  accentHex: string;
+  effectLabel: string;
+  requires?: ResearchNodeDefinition['id'];
+}
+
+export type MissionRewardKind = 'cash' | 'hub' | 'rp' | 'chest';
+
+export interface MissionDefinition {
+  id: string;
+  title: string;
+  description: string;
+  rewardKind: MissionRewardKind;
+  rewardAmount: number;
+  target: number;
+}
+
 export interface BulkCostResult {
   count: number;
   totalCost: number;
   canAfford: boolean;
 }
 
-export interface IncomeBreakdown {
-  commercialBase: number;
-  cityHallBase: number;
-  populationBase: number;
-  rawBase: number;
-  energyMult: number;
+export interface CycleBreakdown {
+  basePayout: number;
+  milestoneMult: number;
+  specialistMult: number;
+  defenseMult: number;
   researchMult: number;
   cityHallMult: number;
-  defenseMult: number;
+  transportMult: number;
+  energyPenaltyMult: number;
   adBoostMult: number;
   eventMult: number;
-  totalPerSec: number;
-  passiveNoBoostPerSec: number;
+  totalMultiplier: number;
+  payoutPerCycle: number;
+  rpPerCycle: number;
+  effectiveCycleSec: number;
+  equivalentPerSec: number;
+}
+
+export interface CityIncomeSummary {
+  totalAutomatedPerSec: number;
+  totalPotentialPerSec: number;
+  rpPerSec: number;
+  energyProduced: number;
+  energyUsed: number;
+  energyDeficit: boolean;
+}
+
+export interface BuildingCycleState {
+  progress: number;
+  isRunning: boolean;
+  readyToCollect: boolean;
 }
 
 export type CityEventKind =
@@ -117,6 +207,8 @@ export interface OfflineReport {
   cappedSec: number;
   maxOfflineSec: number;
   baseEarned: number;
+  rpEarned: number;
+  automatedCount: number;
 }
 
 export interface FloatingGain {
@@ -124,7 +216,7 @@ export interface FloatingGain {
   text: string;
   x: number;
   y: number;
-  tone: 'cash' | 'hub' | 'defense' | 'alert';
+  tone: 'cash' | 'hub' | 'defense' | 'rp' | 'alert';
 }
 
 export interface EraCelebration {
@@ -132,15 +224,33 @@ export interface EraCelebration {
   hubCoinsAwarded: number;
 }
 
+export interface ChestRevealResult {
+  specialistId: string;
+  isDuplicate: boolean;
+  newRank: number;
+  sourceLabel: string;
+}
+
 export interface CitySaveData {
   version: number;
   budget: number;
   totalEarned: number;
+  researchPoints: number;
   levels: BuildingLevels;
+  managersHired: BuildingBooleans;
+  cycles: Record<BuildingId, BuildingCycleState>;
+  specialists: Record<string, OwnedSpecialist>;
+  unlockedResearch: ResearchNodeDefinition['id'][];
+  claimedMissionIds: string[];
+  dailyStreakDay: number;
+  lastDailyClaimDate: string | null;
+  totalPulls: number;
   highestEraUnlocked: EraId;
   lastSavedAt: number;
   totalPlayTimeSec: number;
   eventsHandled: number;
+  boostMultiplier: 1 | 2 | 5;
   boostRemainingSec: number;
   boostTotalSec: number;
+  adBoostsUsed: number;
 }

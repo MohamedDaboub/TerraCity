@@ -1,20 +1,23 @@
 import {
+  Anchor,
   Building2,
   ChevronDown,
   ChevronUp,
   FlaskConical,
   Home,
   Landmark,
+  Plane,
   Shield,
+  TrainFront,
   Zap,
 } from 'lucide-react';
 import { BUILDING_LIST, CATEGORY_TABS } from '../config/buildings';
 import { formatMoney } from '../engine/format';
 import {
   getBulkUpgradeCost,
-  getEnergyCostReduction,
+  getEnergyStats,
+  getNextMilestone,
   getNextTierLabel,
-  getNextTierTarget,
 } from '../engine/formulas';
 import { useCityStore } from '../store/useCityStore';
 import type { BuildingId, BuyMode } from '../types';
@@ -23,6 +26,9 @@ const BUILDING_ICONS: Record<BuildingId, typeof Home> = {
   residential: Home,
   commercial: Building2,
   defense: Shield,
+  station: TrainFront,
+  port: Anchor,
+  airport: Plane,
   energy: Zap,
   research: FlaskConical,
   cityhall: Landmark,
@@ -30,7 +36,7 @@ const BUILDING_ICONS: Record<BuildingId, typeof Home> = {
 
 const BUY_MODES: readonly { id: BuyMode; label: string }[] = [
   { id: 'x1', label: '×1' },
-  { id: 'x5', label: '×5' },
+  { id: 'x10', label: '×10' },
   { id: 'max', label: 'Max' },
 ];
 
@@ -50,7 +56,8 @@ export function BottomPanel({ collapsed, onToggleCollapse }: BottomPanelProps) {
   const setBuyMode = useCityStore((s) => s.setBuyMode);
   const upgradeBuilding = useCityStore((s) => s.upgradeBuilding);
 
-  const energyDiscountPct = Math.round(getEnergyCostReduction(levels.energy) * 100);
+  const unlockedResearch = useCityStore((s) => s.unlockedResearch);
+  const energyDiscountPct = Math.round(getEnergyStats(levels).reductionPct * 100);
 
   const filteredBuildings = BUILDING_LIST.filter((b) =>
     activeCategory === 'all' ? true : b.category === activeCategory
@@ -143,15 +150,11 @@ export function BottomPanel({ collapsed, onToggleCollapse }: BottomPanelProps) {
               {orderedBuildings.map((b) => {
                 const level = levels[b.id];
                 const isSelected = selectedBuildingId === b.id;
-                const bulk = getBulkUpgradeCost(b.id, level, levels.energy, budget, buyMode);
+                const bulk = getBulkUpgradeCost(b.id, level, levels, unlockedResearch, budget, buyMode);
                 const nextTierLabel = getNextTierLabel(level);
-                const nextTierTarget = getNextTierTarget(level);
+                const nextMilestone = getNextMilestone(level);
                 const tierProgress =
-                  nextTierTarget === null
-                    ? 100
-                    : nextTierTarget === 1
-                      ? 0
-                      : Math.min(100, Math.round((level / nextTierTarget) * 100));
+                  nextMilestone === null ? 100 : level <= 0 ? 0 : nextMilestone.pct;
                 const Icon = BUILDING_ICONS[b.id];
 
                 return (

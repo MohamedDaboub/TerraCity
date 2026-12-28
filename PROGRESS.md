@@ -17,12 +17,12 @@
 - [x] Compatibilité temporaire & `npm run build` (en validation)
 
 ## Refonte Phase 1.5 — Étape 2 : Direction artistique 3D *Stylized Lush 3D*
-- [ ] `ACESFilmicToneMapping`, `PCFSoftShadowMap`, shadow map `2048×2048`, soleil doré `#fff1d0`
-- [ ] Terrain organique multi-niveaux, berges terre/sable chaud, chemins évolutifs
-- [ ] Arbres sculptés en grappes arrondies (3 nuances vert, 0 cône), rochers, troncs, fleurs
-- [ ] Rivière turquoise semi-transparente avec cascade en amont, écume blanche & remous
-- [ ] Train 3D sur boucle ferrée (Gare), Avion 3D + piste/tour (Aéroport), Bateau cargo (Port)
-- [ ] 9 bâtiments détaillés avec `modelUrl?: string` et badges discrets + pièce rebondissante
+- [x] `ACESFilmicToneMapping`, `PCFSoftShadowMap`, shadow map `2048×2048`, soleil doré `#fff1d0`
+- [x] Terrain organique multi-niveaux, berges terre/sable chaud, chemins évolutifs
+- [x] Arbres sculptés en grappes arrondies (3 nuances vert, 0 cône), rochers, troncs, fleurs
+- [x] Rivière turquoise semi-transparente avec cascade en amont, écume blanche & remous
+- [x] Train 3D sur boucle ferrée (Gare), Avion 3D + piste/tour (Aéroport), Bateau cargo (Port)
+- [x] 9 bâtiments détaillés avec `modelUrl?: string` et badges discrets + pièce rebondissante
 
 ## Refonte Phase 1.5 — Étape 3 : UI mobile multi-pages (5 onglets)
 - [ ] Barre de navigation fixe 5 onglets (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`)

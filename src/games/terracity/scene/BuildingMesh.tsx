@@ -1,50 +1,42 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Html, useGLTF } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { Coins, Plus } from 'lucide-react';
 import type * as THREE from 'three';
 import { getVisualTier } from '../engine/formulas';
-import type { BuildingDefinition, BuildingId } from '../types';
+import type { BuildingCycleState, BuildingDefinition, BuildingId } from '../types';
 import { ProceduralBuilding } from './models/ProceduralBuildings';
 
 interface BuildingMeshProps {
   definition: BuildingDefinition;
   level: number;
+  cycle: BuildingCycleState;
+  hasManager: boolean;
   eraEmissive: number;
   isSelected: boolean;
   defenseBonusActive: boolean;
   lastUpgradedAt: number;
   lastTappedAt: number;
-  /**
-   * Prop optionnelle permettant de remplacer le modèle procédural par un fichier `.glb` externe
-   * (Meshy, Tripo3D, Blender). Prioritaire sur `definition.modelUrls` et `definition.modelUrl`.
-   */
+  /** Prop optionnelle pour remplacer le modèle procédural par un fichier `.glb` externe. */
   modelUrl?: string;
   onTap: (id: BuildingId, screenXPct: number, screenYPct: number) => void;
 }
 
-interface ErrorBoundaryState {
-  hasError: boolean;
-}
-
 class ModelErrorBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
-  ErrorBoundaryState
+  { hasError: boolean }
 > {
-  public state: ErrorBoundaryState = { hasError: false };
-
-  public static getDerivedStateFromError(): ErrorBoundaryState {
+  public state = { hasError: false };
+  public static getDerivedStateFromError() {
     return { hasError: true };
   }
-
-  public componentDidUpdate(prevProps: { children: ReactNode }): void {
+  public componentDidUpdate(prevProps: { children: ReactNode }) {
     if (prevProps.children !== this.props.children && this.state.hasError) {
       this.setState({ hasError: false });
     }
   }
-
-  public render(): ReactNode {
-    if (this.state.hasError) return this.props.fallback;
-    return this.props.children;
+  public render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }
 
@@ -60,19 +52,20 @@ function GltfBuildingModel({ url }: { url: string }) {
     });
     return copy;
   }, [gltf.scene]);
-
   return <primitive object={cloned} />;
 }
 
 /**
  * Composant universel de bâtiment 3D cliquable.
- * - Affiche par défaut les modèles procéduraux 4 paliers (`ProceduralBuilding`).
- * - Bascule automatiquement vers un `.glb` externe si `modelUrl` ou `definition.modelUrls[tier]` est fourni.
- * - Gère sélection, hover, rebond au clic/amélioration et badge de niveau flottant discret.
+ * Badges ultra-discrets (plus de grosses pilules noires !):
+ * - Pièce dorée rebondissante lorsqu'un cycle est prêt à récolter (sans Manager).
+ * - Petite pastille compacte (N{niveau}) + barre de progression fine en cours de cycle.
  */
 export function BuildingMesh({
   definition,
   level,
+  cycle,
+  hasManager,
   eraEmissive,
   isSelected,
   defenseBonusActive,
@@ -87,9 +80,7 @@ export function BuildingMesh({
 
   const tier = getVisualTier(level);
   const resolvedUrl =
-    tier !== 0
-      ? modelUrl ?? definition.modelUrls?.[tier] ?? definition.modelUrl
-      : undefined;
+    tier !== 0 ? modelUrl ?? definition.modelUrls?.[tier] ?? definition.modelUrl : undefined;
 
   useEffect(() => {
     if (hovered) {
@@ -109,9 +100,8 @@ export function BuildingMesh({
 
       const sinceTap = now - lastTappedAt;
       if (lastTappedAt > 0 && sinceTap < 240) {
-        const t = sinceTap / 240;
-        const bounce = Math.sin(t * Math.PI);
-        scaleY = 1 - bounce * 0.08;
+        const bounce = Math.sin((sinceTap / 240) * Math.PI);
+        scaleY = 1 - bounce * 0.09;
         scaleXZ = 1 + bounce * 0.06;
       }
 
@@ -142,14 +132,15 @@ export function BuildingMesh({
     const target = event.nativeEvent;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
-    const xPct = Math.min(88, Math.max(12, (target.clientX / vw) * 100));
-    const yPct = Math.min(72, Math.max(18, (target.clientY / vh) * 100));
+    const xPct = Math.min(86, Math.max(14, (target.clientX / vw) * 100));
+    const yPct = Math.min(70, Math.max(18, (target.clientY / vh) * 100));
     onTap(definition.id, xPct, yPct);
   };
 
   const proceduralFallback = (
     <ProceduralBuilding
       id={definition.id}
+      level={level}
       tier={tier}
       accentHex={definition.accentHex}
       eraEmissive={eraEmissive}
@@ -157,8 +148,8 @@ export function BuildingMesh({
     />
   );
 
-  const labelHeight =
-    tier === 0 ? 1.05 : tier === 1 ? 1.55 : tier === 2 ? 2.15 : 2.95;
+  const markerHeight =
+    tier === 0 ? 0.95 : tier === 1 ? 1.55 : tier === 2 ? 2.2 : 2.9;
 
   return (
     <group
@@ -171,19 +162,17 @@ export function BuildingMesh({
       }}
       onPointerOut={() => setHovered(false)}
     >
-      {/* Halo de sélection au sol */}
       {(isSelected || hovered) && (
-        <mesh ref={ringRef} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.18, 1.36, 32]} />
+        <mesh ref={ringRef} position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.22, 1.4, 32]} />
           <meshBasicMaterial
             color={isSelected ? definition.accentHex : '#FFFFFF'}
             transparent
-            opacity={isSelected ? 0.85 : 0.45}
+            opacity={isSelected ? 0.9 : 0.45}
           />
         </mesh>
       )}
 
-      {/* Bâtiment animé (procédural ou .glb) */}
       <group ref={animGroupRef}>
         {resolvedUrl ? (
           <ModelErrorBoundary fallback={proceduralFallback}>
@@ -196,29 +185,49 @@ export function BuildingMesh({
         )}
       </group>
 
-      {/* Badge flottant discret indiquant le bâtiment & son niveau */}
+      {/* Marqueur minimaliste : pièce dorée rebondissante / pastille + barre de cycle */}
       <Html
-        position={[0, labelHeight, 0]}
+        position={[0, markerHeight, 0]}
         center
         style={{ pointerEvents: 'none', userSelect: 'none' }}
         zIndexRange={[10, 0]}
       >
-        <div
-          className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold shadow-md backdrop-blur-md transition-all ${
-            isSelected
-              ? 'border-white/80 bg-slate-950/95 text-white scale-105'
-              : 'border-white/25 bg-slate-950/80 text-slate-100'
-          }`}
-        >
-          <span
-            className="inline-block h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: definition.accentHex }}
-          />
-          <span>{definition.shortName}</span>
-          <span className="tabular-nums text-amber-300">
-            {level === 0 ? '•' : `N${level}`}
-          </span>
-        </div>
+        {level === 0 ? (
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#FFFDF7] text-slate-700 shadow-md">
+            <Plus className="h-3.5 w-3.5 stroke-[2.6]" style={{ color: definition.accentHex }} />
+          </div>
+        ) : cycle.readyToCollect && !hasManager ? (
+          <div className="flex animate-bounce items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-amber-300 to-amber-500 p-1.5 text-slate-950 shadow-[0_4px_12px_rgba(245,158,11,0.55)]">
+            <Coins className="h-3.5 w-3.5" />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-0.5">
+            <div
+              className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow-sm ${
+                isSelected
+                  ? 'border-white bg-white text-slate-900 scale-110'
+                  : 'border-white/80 bg-white/90 text-slate-800'
+              }`}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: definition.accentHex }}
+              />
+              <span className="tabular-nums">N{level}</span>
+            </div>
+            {(cycle.isRunning || hasManager) && (
+              <div className="h-1 w-8 overflow-hidden rounded-full border border-white/60 bg-slate-900/35">
+                <div
+                  className="h-full rounded-full transition-all duration-150"
+                  style={{
+                    width: `${Math.min(100, Math.round(cycle.progress * 100))}%`,
+                    backgroundColor: hasManager ? '#10B981' : definition.accentHex,
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </Html>
     </group>
   );

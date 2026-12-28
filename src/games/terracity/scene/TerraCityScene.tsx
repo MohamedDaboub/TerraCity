@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { BUILDING_LIST } from '../config/buildings';
 import {
   getDefensePercent,
   getEraForPopulation,
   getPopulation,
+  hasResearch,
   isDefenseBonusActive,
 } from '../engine/formulas';
 import { useCityStore } from '../store/useCityStore';
 import { BuildingMesh } from './BuildingMesh';
 import { TerrainDiorama } from './TerrainDiorama';
+import { TransportSystems } from './TransportSystems';
 
 function CameraBoundsGuard({
   controlsRef,
@@ -21,10 +24,9 @@ function CameraBoundsGuard({
   useFrame(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    // Borne le déplacement pour garder la maquette à portée d'une main sur mobile
-    controls.target.x = Math.min(4.2, Math.max(-4.2, controls.target.x));
-    controls.target.z = Math.min(3.8, Math.max(-3.8, controls.target.z));
-    controls.target.y = Math.min(1.2, Math.max(-1.0, controls.target.y));
+    controls.target.x = Math.min(5.2, Math.max(-5.2, controls.target.x));
+    controls.target.z = Math.min(4.8, Math.max(-4.8, controls.target.z));
+    controls.target.y = Math.min(1.4, Math.max(-1.0, controls.target.y));
   });
   return null;
 }
@@ -32,12 +34,16 @@ function CameraBoundsGuard({
 function SceneContents() {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const levels = useCityStore((s) => s.levels);
+  const cycles = useCityStore((s) => s.cycles);
+  const managersHired = useCityStore((s) => s.managersHired);
+  const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const selectedBuildingId = useCityStore((s) => s.selectedBuildingId);
   const lastUpgradedId = useCityStore((s) => s.lastUpgradedId);
   const lastUpgradedAt = useCityStore((s) => s.lastUpgradedAt);
   const lastTappedId = useCityStore((s) => s.lastTappedId);
   const lastTappedAt = useCityStore((s) => s.lastTappedAt);
   const interactBuilding = useCityStore((s) => s.interactBuilding);
+  const selectBuilding = useCityStore((s) => s.selectBuilding);
 
   const population = getPopulation(levels);
   const era = getEraForPopulation(population);
@@ -46,9 +52,9 @@ function SceneContents() {
 
   return (
     <>
-      <fog attach="fog" args={[era.theme.fogColor, 20, 44]} />
+      <fog attach="fog" args={[era.theme.fogColor, 26, 56]} />
 
-      {/* Éclairage 3 points type maquette d'architecte */}
+      {/* Éclairage chaleureux cinématographique */}
       <hemisphereLight
         args={[era.theme.hemiSky, era.theme.hemiGround, era.theme.hemiIntensity]}
       />
@@ -57,26 +63,48 @@ function SceneContents() {
         position={era.theme.sunPosition}
         intensity={era.theme.sunIntensity}
         color={era.theme.sunColor}
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-8.5}
-        shadow-camera-right={8.5}
-        shadow-camera-top={8.5}
-        shadow-camera-bottom={-8.5}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
+        shadow-camera-top={10}
+        shadow-camera-bottom={-10}
         shadow-camera-near={2}
-        shadow-camera-far={36}
-        shadow-bias={-0.0005}
+        shadow-camera-far={44}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
       />
-      <directionalLight position={[-10, 8, -9]} intensity={0.42} color="#93C5FD" />
+      <directionalLight position={[-12, 9, -10]} intensity={0.48} color="#93C5FD" />
 
-      {/* Plateau évolutif + rivière + routes + props */}
+      {/* Clic dans le vide pour refermer la fiche flottante */}
+      <mesh
+        position={[0, -0.4, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        visible={false}
+        onClick={() => selectBuilding(null)}
+      >
+        <planeGeometry args={[60, 60]} />
+        <meshBasicMaterial />
+      </mesh>
+
+      {/* Plateau organique, cascade turquoise, arbres sculptés */}
       <TerrainDiorama era={era} />
 
-      {/* Les 6 bâtiments interactifs (procéduraux ou .glb via modelUrl) */}
+      {/* Train, bateau cargo et avion 3D animés selon les bâtiments construits */}
+      <TransportSystems
+        hasStation={levels.station > 0}
+        hasPort={levels.port > 0}
+        hasAirport={levels.airport > 0}
+        expressTech={hasResearch(unlockedResearch, 'train_express')}
+      />
+
+      {/* Les 9 infrastructures cliquables */}
       {BUILDING_LIST.map((def) => (
         <BuildingMesh
           key={def.id}
           definition={def}
           level={levels[def.id]}
+          cycle={cycles[def.id]}
+          hasManager={managersHired[def.id]}
           eraEmissive={era.theme.emissiveLevel}
           isSelected={selectedBuildingId === def.id}
           defenseBonusActive={bonusActive}
@@ -86,11 +114,11 @@ function SceneContents() {
         />
       ))}
 
-      {/* Caméra tactile fluide optimisée format portrait */}
+      {/* Caméra tactile portrait confortable */}
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        target={[0, -0.55, 0.35]}
+        target={[0, -0.35, 0.25]}
         enableDamping
         dampingFactor={0.075}
         enablePan
@@ -98,8 +126,8 @@ function SceneContents() {
         rotateSpeed={0.68}
         zoomSpeed={0.85}
         minDistance={10}
-        maxDistance={38}
-        minPolarAngle={0.46}
+        maxDistance={42}
+        minPolarAngle={0.42}
         maxPolarAngle={1.24}
       />
       <CameraBoundsGuard controlsRef={controlsRef} />
@@ -108,8 +136,7 @@ function SceneContents() {
 }
 
 /**
- * Scène 3D interactive principale de TerraCity Idle.
- * S'adapte automatiquement à l'Ère active (ciel, brouillard, lumière) et gère la perte de contexte WebGL.
+ * Scène 3D principale Stylized Lush 3D avec ACESFilmicToneMapping et PCFSoftShadowMap 2048x2048.
  */
 export function TerraCityScene() {
   const levels = useCityStore((s) => s.levels);
@@ -124,13 +151,13 @@ export function TerraCityScene() {
     <div
       className="relative h-full w-full transition-colors duration-1000 ease-out"
       style={{
-        background: `linear-gradient(180deg, ${era.theme.skyTop} 0%, ${era.theme.skyBottom} 58%, ${era.theme.fogColor} 100%)`,
+        background: `linear-gradient(180deg, ${era.theme.skyTop} 0%, ${era.theme.skyMid} 42%, ${era.theme.skyBottom} 100%)`,
       }}
     >
       {contextLost ? (
-        <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
+        <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-slate-900">
           <p className="font-display text-lg font-bold">Rendu 3D en pause</p>
-          <p className="mt-2 text-xs text-white/80">
+          <p className="mt-2 text-xs text-slate-700">
             Le contexte graphique a été libéré par votre appareil.
           </p>
           <button
@@ -143,13 +170,18 @@ export function TerraCityScene() {
         </div>
       ) : (
         <Canvas
-          shadows
+          shadows="soft"
           dpr={[1, 2]}
-          camera={{ position: [14.2, 16.4, 19.6], fov: 44, near: 0.5, far: 140 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          camera={{ position: [14.8, 16.5, 20.8], fov: 44, near: 0.5, far: 160 }}
+          gl={{
+            antialias: true,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
+          }}
           onCreated={({ gl }) => {
-            const canvas = gl.domElement;
-            canvas.addEventListener('webglcontextlost', (e) => {
+            gl.shadowMap.type = THREE.PCFSoftShadowMap;
+            gl.domElement.addEventListener('webglcontextlost', (e) => {
               e.preventDefault();
               setContextLost(true);
             });

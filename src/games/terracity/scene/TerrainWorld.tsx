@@ -210,7 +210,7 @@ function RealisticRoads({ mapDef, eraId }: { mapDef: MapDefinition; eraId: EraId
     <group>
       {/* Grande avenue principale Est-Ouest filant jusqu'à l'horizon */}
       <mesh position={[0, 0.06, 5.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[360, 4.6]} />
+        <planeGeometry args={[WORLD_SIZE, 4.6]} />
         <meshStandardMaterial
           map={asphaltLong.map}
           bumpMap={asphaltLong.bumpMap}
@@ -230,8 +230,8 @@ function RealisticRoads({ mapDef, eraId }: { mapDef: MapDefinition; eraId: EraId
       </mesh>
 
       {/* Axe Nord-Sud principal filant vers les montagnes nord */}
-      <mesh position={[0, 0.062, -74]} rotation={[-Math.PI / 2, Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[162, 4.2]} />
+      <mesh position={[0, 0.062, -106]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
+        <planeGeometry args={[224, 4.2]} />
         <meshStandardMaterial
           map={asphaltCross.map}
           bumpMap={asphaltCross.bumpMap}
@@ -255,8 +255,8 @@ function RealisticRoads({ mapDef, eraId }: { mapDef: MapDefinition; eraId: EraId
       {/* Prolongement Sud + Pont routier réaliste */}
       {showBridge && (
         <>
-          <mesh position={[0, 0.062, 92]} rotation={[-Math.PI / 2, Math.PI / 2, 0]} receiveShadow>
-            <planeGeometry args={[152, 4.2]} />
+          <mesh position={[0, 0.062, 120]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
+            <planeGeometry args={[204, 4.2]} />
             <meshStandardMaterial
               map={asphaltCross.map}
               bumpMap={asphaltCross.bumpMap}
@@ -275,7 +275,7 @@ function RealisticRoads({ mapDef, eraId }: { mapDef: MapDefinition; eraId: EraId
               <boxGeometry args={[5.4, 0.45, bridgeLen]} />
               <meshStandardMaterial map={concrete.map} roughness={0.8} />
             </mesh>
-            <mesh position={[0, 0.24, 0]} rotation={[-Math.PI / 2, Math.PI / 2, 0]}>
+            <mesh position={[0, 0.24, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
               <planeGeometry args={[bridgeLen, 4.2]} />
               <meshStandardMaterial map={asphaltShort.map} roughness={0.82} />
             </mesh>

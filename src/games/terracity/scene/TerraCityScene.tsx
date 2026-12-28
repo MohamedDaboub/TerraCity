@@ -97,7 +97,7 @@ function CameraBoundsGuard({
     const controls = controlsRef.current;
     if (!controls) return;
     controls.target.set(0, 0, 2);
-    controls.object.position.set(52, 48, 72);
+    controls.object.position.set(66, 62, 92);
     controls.update();
   }, [activeMapId, controlsRef]);
 
@@ -279,7 +279,7 @@ export function TerraCityScene() {
         <Canvas
           shadows="soft"
           dpr={[1, 2]}
-          camera={{ position: [56, 52, 74], fov: 46, near: 0.8, far: 480 }}
+          camera={{ position: [66, 62, 92], fov: 46, near: 0.8, far: 480 }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',

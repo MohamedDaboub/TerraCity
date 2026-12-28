@@ -29,6 +29,7 @@
 - [x] `ASSETS_GUIDE.md` à la racine
 
 ## Mise à jour 3D Réaliste — Étape 5 : Vérification finale `390×844`
-- [ ] Test zoom proche, dézoom complet & pan extrême (zéro bord visible)
-- [ ] Rendu réaliste eau/ciel/routes/bâtiments & bascule de map via **Monde / Cartes**
-- [ ] `0` erreur console & `npm run build` vert
+- [x] Test zoom proche, dézoom complet & pan extrême (zéro bord de monde visible)
+- [x] Rendu réaliste eau/ciel/routes/bâtiments & bascule de map via **Monde / Cartes** (*Vallée de TerraCity* ↔ *Baie Industrielle*, progression isolée et Hub/Spécialistes/PR partagés)
+- [x] Correctif QA critique : rotation Euler des routes Nord-Sud et du tablier de pont (`[-Math.PI / 2, 0, Math.PI / 2]`), routes prolongées à `WORLD_SIZE`, recul caméra portrait (`N14` et `N18` bien cadrés)
+- [x] `0` erreur console, `0` erreur réseau & `npm run build` vert

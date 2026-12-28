@@ -8,6 +8,7 @@ import { EventToast } from './EventToast';
 import { FloatingTexts } from './FloatingTexts';
 import { MapSideButtons } from './MapSideButtons';
 import { ChestRevealModal } from './modals/ChestRevealModal';
+import { MapsModal } from './modals/MapsModal';
 import { MissionsModal } from './modals/MissionsModal';
 import { OfflineModal } from './OfflineModal';
 import { BuildingsPage } from './pages/BuildingsPage';
@@ -112,6 +113,7 @@ export function TerraCityGame() {
       <OfflineModal />
       <ChestRevealModal />
       <MissionsModal />
+      <MapsModal />
     </div>
   );
 }

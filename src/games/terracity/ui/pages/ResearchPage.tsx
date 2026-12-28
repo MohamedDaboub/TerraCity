@@ -5,12 +5,13 @@ import { ERA_DEFINITIONS, getEraProgress, getPopulation } from '../../engine/for
 import { useCityStore } from '../../store/useCityStore';
 
 export function ResearchPage() {
+  const activeMapId = useCityStore((s) => s.activeMapId);
   const levels = useCityStore((s) => s.levels);
   const researchPoints = useCityStore((s) => s.researchPoints);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const unlockResearch = useCityStore((s) => s.unlockResearch);
 
-  const population = getPopulation(levels);
+  const population = getPopulation(levels, activeMapId);
   const { era: currentEra, percent } = getEraProgress(population);
 
   return (

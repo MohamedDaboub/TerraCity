@@ -10,6 +10,7 @@ import type {
   CycleBreakdown,
   EraDefinition,
   EraId,
+  MapId,
   OfflineReport,
   OwnedSpecialist,
   ResearchNodeDefinition,
@@ -312,13 +313,14 @@ export function getBulkUpgradeCost(
   return { count, totalCost, canAfford: true };
 }
 
-export function getPopulation(levels: BuildingLevels): number {
+export function getPopulation(levels: BuildingLevels, mapId?: MapId): number {
   let residentialPop = 0;
   for (let i = 1; i <= Math.max(0, levels.residential); i += 1) {
     residentialPop += 14 + Math.floor(4.2 * Math.pow(i, 1.15));
   }
   const cityHallPop = Math.max(0, levels.cityhall) * 8;
-  const multiplier = 1 + Math.max(0, levels.cityhall) * 0.04;
+  const regionalMult = mapId === 'valley' ? 1.15 : 1;
+  const multiplier = (1 + Math.max(0, levels.cityhall) * 0.04) * regionalMult;
   return Math.floor((residentialPop + cityHallPop) * multiplier);
 }
 
@@ -370,6 +372,7 @@ export function getBuildingCycleBreakdown(params: {
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
   boostMultiplier: 1 | 2 | 5;
   eventIncomeMultiplier?: number;
+  mapId?: MapId;
 }): CycleBreakdown {
   const {
     buildingId,
@@ -378,6 +381,7 @@ export function getBuildingCycleBreakdown(params: {
     unlockedResearch,
     boostMultiplier,
     eventIncomeMultiplier = 1,
+    mapId,
   } = params;
 
   const def = BUILDINGS[buildingId];
@@ -422,6 +426,14 @@ export function getBuildingCycleBreakdown(params: {
   const energy = getEnergyStats(levels);
   const energyPenaltyMult = energy.deficit ? 0.78 : 1;
 
+  // Bonus régional Multi-Maps
+  const regionalIncomeMult =
+    mapId === 'bay' && (buildingId === 'port' || buildingId === 'commercial')
+      ? 1.5
+      : mapId === 'plateau' && (buildingId === 'energy' || buildingId === 'research')
+        ? 1.4
+        : 1;
+
   const totalMultiplier =
     milestoneMult *
     specialistMult *
@@ -429,6 +441,7 @@ export function getBuildingCycleBreakdown(params: {
     researchMult *
     cityHallMult *
     transportMult *
+    regionalIncomeMult *
     energyPenaltyMult *
     boostMultiplier *
     eventIncomeMultiplier;
@@ -468,6 +481,7 @@ export function getCityIncomeSummary(params: {
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
   boostMultiplier: 1 | 2 | 5;
   eventIncomeMultiplier?: number;
+  mapId?: MapId;
 }): CityIncomeSummary {
   let totalAutomatedPerSec = 0;
   let totalPotentialPerSec = 0;
@@ -482,6 +496,7 @@ export function getCityIncomeSummary(params: {
       unlockedResearch: params.unlockedResearch,
       boostMultiplier: params.boostMultiplier,
       eventIncomeMultiplier: params.eventIncomeMultiplier,
+      mapId: params.mapId,
     });
     totalPotentialPerSec += b.equivalentPerSec;
     if (params.managersHired[id]) {

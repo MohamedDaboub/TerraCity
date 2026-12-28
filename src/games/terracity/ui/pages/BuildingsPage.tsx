@@ -27,6 +27,7 @@ export function BuildingsPage() {
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const activeCategory = useCityStore((s) => s.activeCategory);
   const buyMode = useCityStore((s) => s.buyMode);
+  const activeMapId = useCityStore((s) => s.activeMapId);
   const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
   const activeEvent = useCityStore((s) => s.activeEvent);
@@ -118,6 +119,7 @@ export function BuildingsPage() {
             unlockedResearch,
             boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
             eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
+            mapId: activeMapId,
           });
 
           return (

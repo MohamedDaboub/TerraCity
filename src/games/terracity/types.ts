@@ -1,3 +1,7 @@
+import type { MapId } from './maps/mapsRegistry';
+
+export type { MapId };
+
 export type BuildingId =
   | 'residential'
   | 'commercial'
@@ -231,20 +235,44 @@ export interface ChestRevealResult {
   sourceLabel: string;
 }
 
-export interface CitySaveData {
-  version: number;
+export interface MapProgressSnapshot {
   budget: number;
   totalEarned: number;
   researchPoints: number;
   levels: BuildingLevels;
   managersHired: BuildingBooleans;
   cycles: Record<BuildingId, BuildingCycleState>;
+  highestEraUnlocked: EraId;
+  totalPlayTimeSec: number;
+  eventsHandled: number;
+  boostMultiplier: 1 | 2 | 5;
+  boostRemainingSec: number;
+  boostTotalSec: number;
+  lastSavedAt: number;
+  /** Affectations des spécialistes spécifiques à cette map (les spécialistes eux-mêmes sont partagés). */
+  assignments: Record<string, { buildingId: BuildingId; slotIndex: 0 | 1 }>;
+}
+
+export interface CitySaveData {
+  version: number;
+  activeMapId: MapId;
+  unlockedMapIds: MapId[];
+  mapsState: Record<MapId, MapProgressSnapshot>;
+  // Données partagées entre TOUTES les maps
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: ResearchNodeDefinition['id'][];
   claimedMissionIds: string[];
   dailyStreakDay: number;
   lastDailyClaimDate: string | null;
   totalPulls: number;
+  adBoostsUsed: number;
+  // Champs miroir hérités (v2) pour compatibilité
+  budget: number;
+  totalEarned: number;
+  researchPoints: number;
+  levels: BuildingLevels;
+  managersHired: BuildingBooleans;
+  cycles: Record<BuildingId, BuildingCycleState>;
   highestEraUnlocked: EraId;
   lastSavedAt: number;
   totalPlayTimeSec: number;
@@ -252,5 +280,4 @@ export interface CitySaveData {
   boostMultiplier: 1 | 2 | 5;
   boostRemainingSec: number;
   boostTotalSec: number;
-  adBoostsUsed: number;
 }

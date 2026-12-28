@@ -1,4 +1,4 @@
-import { Coins, FlaskConical, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
+import { Coins, FlaskConical, Globe2, ShieldCheck, ShieldAlert, Users, Zap } from 'lucide-react';
 import { useWalletStore } from '@core/index';
 import { formatMoney, formatPopulation, formatRate } from '../engine/format';
 import {
@@ -8,6 +8,7 @@ import {
   getPopulation,
   isDefenseBonusActive,
 } from '../engine/formulas';
+import { getMapDefinition } from '../maps/mapsRegistry';
 import { useCityStore } from '../store/useCityStore';
 
 export function TopHud() {
@@ -20,10 +21,13 @@ export function TopHud() {
   const boostRemainingSec = useCityStore((s) => s.boostRemainingSec);
   const boostMultiplier = useCityStore((s) => s.boostMultiplier);
   const activeEvent = useCityStore((s) => s.activeEvent);
+  const activeMapId = useCityStore((s) => s.activeMapId);
+  const setShowMapsModal = useCityStore((s) => s.setShowMapsModal);
   const setActiveTab = useCityStore((s) => s.setActiveTab);
   const hubCoins = useWalletStore((s) => s.coins);
 
-  const population = getPopulation(levels);
+  const currentMap = getMapDefinition(activeMapId);
+  const population = getPopulation(levels, activeMapId);
   const { era, percent } = getEraProgress(population);
   const defensePct = getDefensePercent(levels);
   const defenseActive = isDefenseBonusActive(defensePct);
@@ -36,6 +40,7 @@ export function TopHud() {
     unlockedResearch,
     boostMultiplier: isBoostActive ? boostMultiplier : 1,
     eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
+    mapId: activeMapId,
   });
 
   return (
@@ -101,9 +106,18 @@ export function TopHud() {
         </button>
       </div>
 
-      {/* Bandeau mini-stats aéré */}
-      <div className="pointer-events-auto mt-1.5 flex items-center justify-center gap-1.5">
-        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
+      {/* Bandeau mini-stats aéré + sélecteur Monde / Cartes */}
+      <div className="pointer-events-auto mt-1.5 flex flex-wrap items-center justify-center gap-1">
+        <button
+          type="button"
+          onClick={() => setShowMapsModal(true)}
+          className="flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-900 shadow-sm active:scale-95"
+          title={`Région : ${currentMap.name}`}
+        >
+          <Globe2 className="h-3 w-3 text-sky-600" />
+          <span>Monde</span>
+        </button>
+        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
           <Users className="h-3 w-3 text-sky-600" />
           <span className="tabular-nums">{formatPopulation(population)}</span>
         </div>

@@ -20,8 +20,8 @@
 - [x] `<Sky />` physique, `<Environment>` procédural HDRI Lightformers (0 réseau externe), `fogExp2` exponentiel
 
 ## Mise à jour 3D Réaliste — Étape 3 : Caméra tactile `MapControls`
-- [ ] `MapControls` fluide (pan 1 doigt, rotation légère, zoom/dézoom large)
-- [ ] Limites strictes anti-bord (aucun bord du monde visible même au dézoom max)
+- [x] `MapControls` fluide (pan 1 doigt, zoom/rotation 2 doigts, zoom large `18..116`, recentrage auto au changement de map)
+- [x] Limites strictes anti-bord (`target ±38/±34`, `camera ±126` sur terrain `±220` + `fogExp2`)
 
 ## Mise à jour 3D Réaliste — Étape 4 : Pipeline `.glb`/Draco & Bâtiments PBR réalistes
 - [ ] `src/games/terracity/assets/modelsManifest.ts` + `src/games/terracity/scene/ModelLoader.tsx` (Draco + auto-normalisation `targetSize` / `y = 0`)

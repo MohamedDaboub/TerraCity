@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, Sky } from '@react-three/drei';
+import { Environment, Lightformer, MapControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { MapControls as MapControlsImpl } from 'three-stdlib';
 import { BUILDING_LIST } from '../config/buildings';
 import {
   getDefensePercent,
@@ -77,23 +77,47 @@ function ProceduralSkyEnvironment({ biome }: { biome: MapBiomeConfig }) {
   );
 }
 
+const TARGET_MAX_X = 38;
+const TARGET_MAX_Z = 34;
+const CAMERA_MAX_ABS = 126;
+
+/**
+ * Limites strictes anti-bord :
+ * Le terrain mesure 440×440 (±220), et la caméra ne peut jamais dépasser ±126.
+ * Combiné au brouillard exponentiel `fogExp2`, aucun bord de carte n'est jamais visible.
+ */
 function CameraBoundsGuard({
   controlsRef,
+  activeMapId,
 }: {
-  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+  controlsRef: React.RefObject<MapControlsImpl | null>;
+  activeMapId: string;
 }) {
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.target.set(0, 0, 2);
+    controls.object.position.set(52, 48, 72);
+    controls.update();
+  }, [activeMapId, controlsRef]);
+
   useFrame(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.target.x = Math.min(36, Math.max(-36, controls.target.x));
-    controls.target.z = Math.min(32, Math.max(-32, controls.target.z));
-    controls.target.y = Math.min(2, Math.max(0, controls.target.y));
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -TARGET_MAX_X, TARGET_MAX_X);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -TARGET_MAX_Z, TARGET_MAX_Z);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 2);
+
+    const cam = controls.object;
+    cam.position.x = THREE.MathUtils.clamp(cam.position.x, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
+    cam.position.z = THREE.MathUtils.clamp(cam.position.z, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
+    cam.position.y = Math.max(6, cam.position.y);
   });
   return null;
 }
 
 function SceneContents() {
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const controlsRef = useRef<MapControlsImpl | null>(null);
   const activeMapId = useCityStore((s) => s.activeMapId);
   const levels = useCityStore((s) => s.levels);
   const cycles = useCityStore((s) => s.cycles);
@@ -189,20 +213,30 @@ function SceneContents() {
         );
       })}
 
-      {/* Caméra temporaire large (remplacée par MapControls anti-bord en Étape 3) */}
-      <OrbitControls
+      {/* Caméra tactile avancée MapControls (pan 1 doigt, zoom/rotation 2 doigts) */}
+      <MapControls
         ref={controlsRef}
         makeDefault
         target={[0, 0, 2]}
+        screenSpacePanning={false}
         enableDamping
-        dampingFactor={0.075}
+        dampingFactor={0.072}
         enablePan
-        minDistance={22}
-        maxDistance={115}
-        minPolarAngle={0.45}
-        maxPolarAngle={1.26}
+        panSpeed={1.0}
+        enableRotate
+        rotateSpeed={0.55}
+        enableZoom
+        zoomSpeed={0.95}
+        minDistance={18}
+        maxDistance={116}
+        minPolarAngle={0.42}
+        maxPolarAngle={1.18}
+        touches={{
+          ONE: THREE.TOUCH.PAN,
+          TWO: THREE.TOUCH.DOLLY_ROTATE,
+        }}
       />
-      <CameraBoundsGuard controlsRef={controlsRef} />
+      <CameraBoundsGuard controlsRef={controlsRef} activeMapId={activeMapId} />
     </>
   );
 }

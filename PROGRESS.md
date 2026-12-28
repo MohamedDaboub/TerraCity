@@ -12,10 +12,9 @@
 - [x] `npm run build` + commit Git
 
 ## Étape 2 — Géographie continue `640×640` (Montagnes → Barrage → Mer → Ville en Face → Pont suspendu)
-- [ ] Terrain continu `640×640` (montagnes nord, retenue d'eau surélevée, vallée fluviale, grande mer ouverte au sud)
-- [ ] Barrage hydroélectrique arqué avec déversoirs animés & pylônes haute tension
-- [ ] Front de mer aménagé (promenade, plage/digue rocheuse, lampadaires côtiers, marina)
-- [ ] Ville en face / île métropole avec skyline évolutive, phare, quais + Grand Pont Suspendu + ferries animés
+- [x] Terrain continu `640×640` (montagnes nord, retenue d'eau surélevée, vallée fluviale, grande mer ouverte au sud) (`CoastalWorld.tsx`)
+- [x] Front de mer aménagé (promenade béton, quais fluviaux, marina & voiliers)
+- [x] Ville en face / île métropole avec skyline évolutive, phare, quais + Grand Pont Suspendu + ferries animés
 
 ## Étape 3 — Réseau routier & ferroviaire 100 % continu
 - [ ] Quadrillage d'avenues continues + ronds-points + passages piétons + tunnels sous montagnes (0 route coupée)

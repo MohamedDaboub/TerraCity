@@ -22,7 +22,7 @@ export function BoostButton({ bottomOffsetClass }: BoostButtonProps) {
       onClick={() => {
         void activateAdBoost();
       }}
-      className={`fixed-none absolute right-3 z-20 flex min-h-[46px] flex-col items-end overflow-hidden rounded-2xl border px-3 py-1.5 text-left shadow-float transition-all duration-300 ease-out active:scale-95 disabled:opacity-60 ${bottomOffsetClass} ${
+      className={`absolute right-3 z-20 flex min-h-[46px] flex-col items-end overflow-hidden rounded-2xl border px-3 py-1.5 text-left shadow-float transition-all duration-300 ease-out active:scale-95 disabled:opacity-60 ${bottomOffsetClass} ${
         isActive
           ? 'border-emerald-300/60 bg-slate-950/85 text-emerald-200 shadow-glowEmerald backdrop-blur-md'
           : 'border-amber-300/70 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-glowGold hover:brightness-105'

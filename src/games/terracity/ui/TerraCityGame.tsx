@@ -69,15 +69,15 @@ export function TerraCityGame() {
 
       {/* Indice discret de geste 3D quand le panneau est réduit */}
       {panelCollapsed && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center">
-          <span className="glass-panel-soft rounded-full px-3 py-1 text-[10px] font-medium text-slate-100">
-            Touchez un bâtiment pour récolter • Glissez pour tourner
+        <div className="pointer-events-none absolute bottom-[80px] left-3 right-[122px] z-10 flex justify-start">
+          <span className="glass-panel-soft truncate rounded-full px-3 py-1 text-[10px] font-medium text-slate-100">
+            Touchez un bâtiment • Glissez pour explorer
           </span>
         </div>
       )}
 
       {/* Bouton flottant Boost x2 (Pub) */}
-      <BoostButton bottomOffsetClass={panelCollapsed ? 'bottom-[74px]' : 'bottom-[318px]'} />
+      <BoostButton bottomOffsetClass={panelCollapsed ? 'bottom-[74px]' : 'bottom-[326px]'} />
 
       {/* Panneau d'amélioration rétractable */}
       <BottomPanel

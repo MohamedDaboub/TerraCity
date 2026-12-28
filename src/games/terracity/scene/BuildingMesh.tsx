@@ -200,15 +200,14 @@ export function BuildingMesh({
       <Html
         position={[0, labelHeight, 0]}
         center
-        distanceFactor={15}
         style={{ pointerEvents: 'none', userSelect: 'none' }}
         zIndexRange={[10, 0]}
       >
         <div
-          className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-lg backdrop-blur-md transition-all ${
+          className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-bold shadow-md backdrop-blur-md transition-all ${
             isSelected
-              ? 'border-white/70 bg-slate-950/90 text-white scale-105'
-              : 'border-white/20 bg-slate-950/70 text-slate-100'
+              ? 'border-white/80 bg-slate-950/95 text-white scale-105'
+              : 'border-white/25 bg-slate-950/80 text-slate-100'
           }`}
         >
           <span

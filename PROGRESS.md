@@ -43,10 +43,11 @@
 - [x] Build `npm run build` + Commit Git Étape 4
 
 ## Étape 5 — Vérification finale navigateur (390×844)
-- [ ] Vérification visuelle mobile portrait `390×844` sans erreur console
-- [ ] Test des améliorations, changement de palier visuel bâtiment & passage d'Ère
-- [ ] Test du modal Boost x2 pub simulé
-- [ ] Vérification finale `npm run build`
+- [x] Vérification visuelle mobile portrait `390×844` sans erreur console (0 erreur)
+- [x] Test des améliorations, changement de palier visuel bâtiment & passage d'Ère 1 → 2 (`25 → 75` pièces Hub)
+- [x] Test du modal Boost ×2 pub simulé et du minuteur actif (`×2 · 01:57` → `01:08`)
+- [x] Ajustements visuels : cadrage caméra portrait, nuages abaissés sous le HUD, bulle d'astuce décalée sans chevauchement, contraste badge sélectionné (`bg-slate-950/95`)
+- [x] Vérification finale `npm run build` + Commit Git final
 
 ## Problèmes éventuels / Notes de reprise
-- Aucun problème bloquant identifié au démarrage.
+- Aucun problème bloquant. Le projet est prêt pour le relais Codex (voir `CODEX_HANDOFF.md` et les balises `// TODO(CODEX):`).

@@ -450,9 +450,9 @@ export function TerrainDiorama({ era }: TerrainDioramaProps) {
       ))}
 
       {/* === NUAGES DOUX === */}
-      <CloudCluster position={[-4.8, 4.9, -4.4]} speed={0.22} color={cloudColor} scale={0.95} />
-      <CloudCluster position={[4.9, 5.4, -3.2]} speed={0.18} color={cloudColor} scale={0.8} />
-      <CloudCluster position={[-2.2, 5.8, -5.6]} speed={0.15} color={cloudColor} scale={0.7} />
+      <CloudCluster position={[-4.6, 3.8, -5.8]} speed={0.22} color={cloudColor} scale={0.88} />
+      <CloudCluster position={[5.2, 4.1, -4.6]} speed={0.18} color={cloudColor} scale={0.78} />
+      <CloudCluster position={[-1.4, 4.3, -7.2]} speed={0.15} color={cloudColor} scale={0.68} />
     </group>
   );
 }

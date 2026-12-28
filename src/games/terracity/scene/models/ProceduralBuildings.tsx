@@ -694,7 +694,7 @@ function CityHallModel({ tier, eraEmissive }: { tier: Exclude<VisualTier, 0>; er
           {/* Toit en ardoise */}
           <mesh position={[0, 1.08, -0.06]} rotation={[0, Math.PI / 4, 0]} castShadow>
             <coneGeometry args={[1.08, 0.46, 4]} />
-            <meshStandardMaterial color="#334155" roughness={0.62} />
+            <meshStandardMaterial color="#475569" roughness={0.62} />
           </mesh>
           {/* Horloge */}
           <mesh position={[0, 0.72, 0.46]} rotation={[Math.PI / 2, 0, 0]}>

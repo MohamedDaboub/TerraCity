@@ -1,6 +1,8 @@
-import { Coins, Lock, Sparkles, UserCheck, Users, X } from 'lucide-react';
+import { useState } from 'react';
+import { Coins, Lock, Settings2, Sparkles, UserCheck, Users, X } from 'lucide-react';
 import { BUILDINGS } from '../config/buildings';
 import { MANAGERS } from '../config/managers';
+import { BUILDING_MODULES, getModuleUpgradeCost } from '../config/modules';
 import { getSpecialistMultiplier, SPECIALIST_BY_ID } from '../config/specialists';
 import { formatMoney, formatMultiplier, formatRate } from '../engine/format';
 import {
@@ -20,9 +22,11 @@ const BUY_MODES: readonly { id: BuyMode; label: string }[] = [
 ];
 
 export function BuildingQuickCard() {
+  const [showModules, setShowModules] = useState(false);
   const selectedId = useCityStore((s) => s.selectedBuildingId);
   const selectBuilding = useCityStore((s) => s.selectBuilding);
   const levels = useCityStore((s) => s.levels);
+  const modules = useCityStore((s) => s.modules);
   const cycles = useCityStore((s) => s.cycles);
   const managersHired = useCityStore((s) => s.managersHired);
   const specialists = useCityStore((s) => s.specialists);
@@ -36,6 +40,7 @@ export function BuildingQuickCard() {
   const activeEvent = useCityStore((s) => s.activeEvent);
   const collectOrStartBuilding = useCityStore((s) => s.collectOrStartBuilding);
   const upgradeBuilding = useCityStore((s) => s.upgradeBuilding);
+  const upgradeModule = useCityStore((s) => s.upgradeModule);
   const hireManager = useCityStore((s) => s.hireManager);
   const setActiveTab = useCityStore((s) => s.setActiveTab);
 
@@ -49,10 +54,12 @@ export function BuildingQuickCard() {
   const Icon = BUILDING_ICONS[selectedId];
   const unlockedSlots = getUnlockedSpecialistSlots(level, unlockedResearch);
   const assigned = getAssignedSpecialists(specialists, selectedId);
+  const modDefs = BUILDING_MODULES[selectedId] ?? [];
 
   const breakdown = getBuildingCycleBreakdown({
     buildingId: selectedId,
     levels,
+    modules,
     specialists,
     unlockedResearch,
     boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
@@ -65,7 +72,8 @@ export function BuildingQuickCard() {
     levels,
     unlockedResearch,
     budget,
-    buyMode
+    buyMode,
+    modules
   );
 
   return (
@@ -213,8 +221,50 @@ export function BuildingQuickCard() {
           </div>
         )}
 
-        {/* Bouton Améliorer + Sélecteur ×1 / ×10 / Max */}
-        <div className="mt-2.5 flex items-center gap-2">
+        {/* Bouton Modules internes + Améliorer + Sélecteur ×1 / ×10 / Max */}
+        {level > 0 && showModules && (
+          <div className="no-scrollbar mt-2 max-h-[126px] space-y-1.5 overflow-y-auto rounded-2xl border border-[#E6DFCF] bg-[#F6F1E6] p-2">
+            {modDefs.map((mod) => {
+              const curLv = modules[selectedId]?.[mod.id] ?? 0;
+              const isMax = curLv >= mod.maxLevel;
+              const cost = getModuleUpgradeCost(mod, curLv);
+              return (
+                <div key={mod.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[10.5px] font-extrabold text-[#162235]">
+                      {mod.name} <span className="text-sky-700">{curLv}/{mod.maxLevel}</span>
+                    </p>
+                    <p className="truncate text-[9.5px] font-semibold text-[#5B687D]">{mod.effectLabel}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isMax || budget < cost}
+                    onClick={() => upgradeModule(selectedId, mod.id)}
+                    className="min-h-[30px] shrink-0 rounded-lg border-b-2 border-sky-700 bg-sky-500 px-2 text-[10px] font-extrabold text-white disabled:border-[#D4CCB8] disabled:bg-[#EAE2D0] disabled:text-[#6E7A8D]"
+                  >
+                    {isMax ? 'MAX' : formatMoney(cost)}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mt-2.5 flex items-center gap-1.5">
+          {level > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowModules((p) => !p)}
+              title="Modules internes"
+              className={`flex min-h-[44px] w-[42px] shrink-0 items-center justify-center rounded-xl border-b-[3px] transition ${
+                showModules
+                  ? 'border-sky-700 bg-sky-500 text-white'
+                  : 'border-[#CFC6B2] bg-[#F1ECE0] text-[#334155]'
+              }`}
+            >
+              <Settings2 className="h-4 w-4" />
+            </button>
+          )}
           <div className="flex rounded-xl border border-[#DFD6C2] bg-[#F1ECE0] p-0.5">
             {BUY_MODES.map((m) => (
               <button

@@ -4,11 +4,10 @@ Ce dépôt livre un **Tycoon Idle 3D complet et visuellement riche (*Stylized Lu
 
 > Cherchez toutes les balises `// TODO(CODEX):` dans `src/`.
 
-## 1. État livré
+## 1. État livré — Grande Métropole Côtière Réaliste (`v4`)
 - **Cœur Hub (`src/core/`)** : `walletStore.ts`, `AdManager.ts` (cooldown `180 s`, simu dev), `gamesList.ts`, `AdSimulationModal.tsx`.
-- **Moteur Tycoon (`src/games/terracity/`)** : 9 infrastructures, cycles de production, 9 Managers auto, 12 Spécialistes (`×1,5`–`×20`, fusion doublons, 2 slots), paliers automatiques (`10/25/50/100`), arbre de Recherche (6 techs PR), 8 missions, récompenses quotidiennes 7 jours, migration sauvegarde `v1 → v2`.
-- **Scène 3D** : `ACESFilmicToneMapping`, `PCFSoftShadowMap` `2048×2048`, cascade turquoise avec écume/remous, arbres en grappes arrondies (0 cône), fleurs, 9 bâtiments × 4 paliers (radar Défense dès Niv. 5), **train/bateau/avion 3D animés** dès construction de Gare/Port/Aéroport, badges discrets + pièce rebondissante, support `.glb` via `modelUrl`.
-- **UI Mobile 5 pages** : `Carte`, `Ville`, `Équipe`, `Tech`, `Hub` (thème crème/azur/or tactile).
+- **Moteur Tycoon `v4` (`src/games/terracity/`)** : **12 secteurs jouables**, **6 paliers visuels (`0..5`)**, **modules internes (`0→10`)** par bâtiment, ressource **Électricité (`MW`)** avec vente de surplus & alerte déficit, 12 Managers auto, 12 Spécialistes (`×1,5`–`×20`, fusion doublons, 2 slots), arbre de Recherche (6 techs PR), 8 missions, récompenses quotidiennes 7 jours, Multi-Maps (`Vallée de TerraCity`, `Baie Industrielle`, `Plateau Stratégique`), migration douce `v1/v2/v3 → v4`.
+- **Monde 3D `640×640`** : montagnes nord → retenue d'eau → **Barrage Hydroélectrique** (cascades animées + pylônes HT) → fleuve → embouchure → **grande mer** + **Parc Éolien Offshore** + **Grand Pont Suspendu** + **Ville en Face** (skyline évolutive + phare + ferries), quadrillage routier continu + ronds-points + tunnels montagneux + trafic `InstancedMesh` (voitures/bus/camions), double voie ferrée continue + viaduc + caténaires + **train articulé 5 wagons Régional → TGV** avec arrêt en gare, **Grand Aéroport International** (2 pistes haut niveau, passerelles, avions parqués + décollage/atterrissage), **densification urbaine automatique `InstancedMesh`**, `ModelLoader`/`modelsManifest.ts` Draco prêts pour `.glb`.
 
 ## 2. Tâches prioritaires pour Codex (Phase 2)
 1. **Écran d'accueil du Hub multi-jeux & Jeu Match-3 « Candivelle »**

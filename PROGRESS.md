@@ -28,8 +28,8 @@
 - [x] Densification urbaine automatique (`UrbanInfill.tsx` via `InstancedMesh`)
 
 ## Étape 5 — UI Modules internes & Compteur MW Électricité
-- [ ] Compteur **MW** (production/conso + badge surplus/alerte) dans `TopHud.tsx`
-- [ ] Section **Modules internes (0 → 10)** dans `BuildingQuickCard.tsx` et `BuildingsPage.tsx`
+- [x] Compteur **MW** (`used/produced MW` + badge surplus/alerte) dans `TopHud.tsx`
+- [x] Section **Modules internes (0 → 10)** dans `BuildingQuickCard.tsx` et `BuildingsPage.tsx`
 
 ## Étape 6 — Vérification navigateur `390×844`
 - [ ] 0 route ni rivière coupée dans l'herbe

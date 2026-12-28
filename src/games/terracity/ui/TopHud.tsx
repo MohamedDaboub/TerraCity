@@ -15,6 +15,7 @@ export function TopHud() {
   const budget = useCityStore((s) => s.budget);
   const researchPoints = useCityStore((s) => s.researchPoints);
   const levels = useCityStore((s) => s.levels);
+  const modules = useCityStore((s) => s.modules);
   const managersHired = useCityStore((s) => s.managersHired);
   const specialists = useCityStore((s) => s.specialists);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
@@ -27,14 +28,15 @@ export function TopHud() {
   const hubCoins = useWalletStore((s) => s.coins);
 
   const currentMap = getMapDefinition(activeMapId);
-  const population = getPopulation(levels, activeMapId);
+  const population = getPopulation(levels, activeMapId, modules);
   const { era, percent } = getEraProgress(population);
-  const defensePct = getDefensePercent(levels);
+  const defensePct = getDefensePercent(levels, modules);
   const defenseActive = isDefenseBonusActive(defensePct);
   const isBoostActive = boostRemainingSec > 0;
 
   const summary = getCityIncomeSummary({
     levels,
+    modules,
     managersHired,
     specialists,
     unlockedResearch,
@@ -136,16 +138,27 @@ export function TopHud() {
           <span className="tabular-nums">{defensePct} %</span>
           {defenseActive && <span className="text-[9px] text-emerald-700">×1,5</span>}
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
+        <div className="flex items-center gap-1 rounded-full border border-white/80 bg-[#FFFDF7]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#162235] shadow-sm">
           <FlaskConical className="h-3 w-3 text-violet-600" />
           <span className="tabular-nums">{formatPopulation(Math.floor(researchPoints))} PR</span>
         </div>
-        {summary.energyDeficit && (
-          <div className="flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 shadow-sm">
-            <Zap className="h-3 w-3" />
-            <span>-22 %</span>
-          </div>
-        )}
+        <div
+          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-sm ${
+            summary.power.deficit
+              ? 'border-rose-300 bg-rose-50 text-rose-700'
+              : 'border-cyan-300 bg-cyan-50 text-cyan-800'
+          }`}
+          title={
+            summary.power.deficit
+              ? 'Manque d’électricité ! Améliorez le Barrage ou les Éoliennes.'
+              : `Surplus électrique : +${formatMoney(summary.power.surplusBonusPerSec)}/s`
+          }
+        >
+          <Zap className="h-3 w-3" />
+          <span className="tabular-nums">
+            {summary.power.usedMw}/{summary.power.producedMw} MW
+          </span>
+        </div>
       </div>
     </header>
   );

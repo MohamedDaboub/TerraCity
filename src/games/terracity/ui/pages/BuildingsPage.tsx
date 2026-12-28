@@ -1,5 +1,7 @@
-import { Sparkles, UserCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Settings2, Sparkles, UserCheck } from 'lucide-react';
 import { BUILDING_LIST, CATEGORY_TABS } from '../../config/buildings';
+import { BUILDING_MODULES, getModuleUpgradeCost } from '../../config/modules';
 import { formatMoney, formatMultiplier, formatRate } from '../../engine/format';
 import {
   getBuildingCycleBreakdown,
@@ -19,8 +21,10 @@ const BUY_MODES: readonly { id: BuyMode; label: string }[] = [
 ];
 
 export function BuildingsPage() {
+  const [expandedModulesId, setExpandedModulesId] = useState<string | null>(null);
   const budget = useCityStore((s) => s.budget);
   const levels = useCityStore((s) => s.levels);
+  const modules = useCityStore((s) => s.modules);
   const cycles = useCityStore((s) => s.cycles);
   const managersHired = useCityStore((s) => s.managersHired);
   const specialists = useCityStore((s) => s.specialists);
@@ -34,11 +38,12 @@ export function BuildingsPage() {
   const setCategory = useCityStore((s) => s.setCategory);
   const setBuyMode = useCityStore((s) => s.setBuyMode);
   const upgradeBuilding = useCityStore((s) => s.upgradeBuilding);
+  const upgradeModule = useCityStore((s) => s.upgradeModule);
   const collectOrStartBuilding = useCityStore((s) => s.collectOrStartBuilding);
   const selectBuilding = useCityStore((s) => s.selectBuilding);
   const setActiveTab = useCityStore((s) => s.setActiveTab);
 
-  const energy = getEnergyStats(levels);
+  const energy = getEnergyStats(levels, modules);
   const list = BUILDING_LIST.filter((b) =>
     activeCategory === 'all' ? true : b.category === activeCategory
   );
@@ -53,7 +58,7 @@ export function BuildingsPage() {
               Infrastructures
             </h1>
             <p className="text-[11px] font-semibold text-[#5B687D]">
-              Énergie {energy.used}/{energy.produced} • Coûts -{Math.round(energy.reductionPct * 100)} %
+              Réseau {energy.used}/{energy.produced} MW • Coûts -{Math.round(energy.reductionPct * 100)} %
             </p>
           </div>
           <div className="flex rounded-xl border border-[#DDD3BE] bg-[#EFE9DA] p-0.5">
@@ -110,17 +115,21 @@ export function BuildingsPage() {
             levels,
             unlockedResearch,
             budget,
-            buyMode
+            buyMode,
+            modules
           );
           const breakdown = getBuildingCycleBreakdown({
             buildingId: b.id,
             levels,
+            modules,
             specialists,
             unlockedResearch,
             boostMultiplier: boostRemainingSec > 0 ? boostMultiplier : 1,
             eventIncomeMultiplier: activeEvent?.incomeMultiplier ?? 1,
             mapId: activeMapId,
           });
+          const modDefs = BUILDING_MODULES[b.id] ?? [];
+          const showMods = expandedModulesId === b.id;
 
           return (
             <article
@@ -231,9 +240,9 @@ export function BuildingsPage() {
                     )}
                   </div>
 
-                  {/* Prochain palier automatique */}
+                  {/* Prochain palier automatique + bouton Modules */}
                   <div className="flex items-center gap-2 text-[9.5px] font-bold text-[#64748B]">
-                    <span>{getNextTierLabel(level) ?? 'Palier maximal'}</span>
+                    <span>{getNextTierLabel(level) ?? 'Méga-structure'}</span>
                     <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#EAE2D0]">
                       <div
                         className="h-full rounded-full"
@@ -243,7 +252,50 @@ export function BuildingsPage() {
                         }}
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedModulesId(showMods ? null : b.id)}
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[9.5px] font-extrabold ${
+                        showMods ? 'bg-sky-500 text-white' : 'bg-[#EFE9DA] text-[#334155]'
+                      }`}
+                    >
+                      <Settings2 className="h-3 w-3" />
+                      Modules ({modDefs.length})
+                    </button>
                   </div>
+
+                  {showMods && (
+                    <div className="mt-2 space-y-1.5 rounded-2xl border border-[#E6DFCF] bg-[#F6F1E6] p-2">
+                      {modDefs.map((mod) => {
+                        const curLv = modules[b.id]?.[mod.id] ?? 0;
+                        const isMax = curLv >= mod.maxLevel;
+                        const cost = getModuleUpgradeCost(mod, curLv);
+                        return (
+                          <div key={mod.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[10.5px] font-extrabold text-[#162235]">
+                                {mod.name}{' '}
+                                <span className="text-sky-700">
+                                  {curLv}/{mod.maxLevel}
+                                </span>
+                              </p>
+                              <p className="truncate text-[9.5px] text-[#5B687D]">
+                                {mod.effectLabel}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isMax || budget < cost}
+                              onClick={() => upgradeModule(b.id, mod.id)}
+                              className="min-h-[30px] shrink-0 rounded-lg border-b-2 border-sky-700 bg-sky-500 px-2.5 text-[10px] font-extrabold text-white disabled:border-[#D4CCB8] disabled:bg-[#EAE2D0] disabled:text-[#6E7A8D]"
+                            >
+                              {isMax ? 'MAX' : formatMoney(cost)}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </article>

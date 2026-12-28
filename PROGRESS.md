@@ -14,10 +14,10 @@
 - [x] Modal sélecteur **Monde / Cartes** (`MapsModal.tsx`) + bouton dans `TopHud.tsx`
 
 ## Mise à jour 3D Réaliste — Étape 2 : Terrain continu 440×440, PBR, Ciel & Eau
-- [ ] Terrain continu 440×440 sans bord visible + montagnes/collines d'horizon
-- [ ] Forêts denses instanciées (`InstancedMesh`, 60 FPS mobile)
-- [ ] Textures PBR procédurales HD (`CanvasTexture` + `bumpMap`/`roughnessMap`) : herbe, roche, asphalte marqué, béton, piste aéroport, eau animée
-- [ ] `<Sky />` physique, `<Environment preset />`, `fogExp2` exponentiel
+- [x] Terrain continu 440×440 sans bord visible + montagnes/collines d'horizon (`TerrainWorld.tsx`)
+- [x] Forêts denses instanciées (`InstancedMesh`, 60 FPS mobile)
+- [x] Textures PBR procédurales HD (`pbrTextures.ts` : herbe, asphalte marqué, béton, façades vitrées, piste aéroport, normal map eau)
+- [x] `<Sky />` physique, `<Environment>` procédural HDRI Lightformers (0 réseau externe), `fogExp2` exponentiel
 
 ## Mise à jour 3D Réaliste — Étape 3 : Caméra tactile `MapControls`
 - [ ] `MapControls` fluide (pan 1 doigt, rotation légère, zoom/dézoom large)

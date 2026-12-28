@@ -182,34 +182,37 @@ function SceneContents() {
       {/* Monde continu 440×440 PBR, reliefs, montagnes, forêts instanciées, eau & routes */}
       <TerrainWorld mapDef={mapDef} eraId={era.id} />
 
-      {/* Véhicules 3D (temporairement mis à l'échelle pour Étape 2 ; refondus PBR en Étape 4) */}
-      <group scale={[4.2, 4.2, 4.2]}>
-        <TransportSystems
-          hasStation={levels.station > 0}
-          hasPort={levels.port > 0}
-          hasAirport={levels.airport > 0}
-          expressTech={hasResearch(unlockedResearch, 'train_express')}
-        />
-      </group>
+      {/* Véhicules 3D natifs à l'échelle du monde (voitures selon population, train, bateau, avion) */}
+      <TransportSystems
+        hasStation={levels.station > 0}
+        hasPort={levels.port > 0}
+        hasAirport={levels.airport > 0}
+        expressTech={hasResearch(unlockedResearch, 'train_express')}
+        population={population}
+        biome={biome}
+      />
 
-      {/* Les 9 bâtiments placés selon le layout spacieux de la map active */}
+      {/* Les 9 bâtiments PBR / GLB placés à l'échelle réelle selon la map active */}
       {BUILDING_LIST.map((def) => {
         const placement = mapDef.layout[def.id];
         return (
-          <group key={def.id} position={placement.position} rotation={[0, placement.rotationY, 0]} scale={[4.2, 4.2, 4.2]}>
-            <BuildingMesh
-              definition={{ ...def, position: [0, 0, 0], rotationY: 0 }}
-              level={levels[def.id]}
-              cycle={cycles[def.id]}
-              hasManager={managersHired[def.id]}
-              eraEmissive={era.theme.emissiveLevel}
-              isSelected={selectedBuildingId === def.id}
-              defenseBonusActive={bonusActive}
-              lastUpgradedAt={lastUpgradedId === def.id ? lastUpgradedAt : 0}
-              lastTappedAt={lastTappedId === def.id ? lastTappedAt : 0}
-              onTap={interactBuilding}
-            />
-          </group>
+          <BuildingMesh
+            key={`${activeMapId}-${def.id}`}
+            definition={{
+              ...def,
+              position: placement.position,
+              rotationY: placement.rotationY,
+            }}
+            level={levels[def.id]}
+            cycle={cycles[def.id]}
+            hasManager={managersHired[def.id]}
+            eraEmissive={era.theme.emissiveLevel}
+            isSelected={selectedBuildingId === def.id}
+            defenseBonusActive={bonusActive}
+            lastUpgradedAt={lastUpgradedId === def.id ? lastUpgradedAt : 0}
+            lastTappedAt={lastTappedId === def.id ? lastTappedAt : 0}
+            onTap={interactBuilding}
+          />
         );
       })}
 

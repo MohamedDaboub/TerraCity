@@ -24,9 +24,9 @@
 - [x] Limites strictes anti-bord (`target ±38/±34`, `camera ±126` sur terrain `±220` + `fogExp2`)
 
 ## Mise à jour 3D Réaliste — Étape 4 : Pipeline `.glb`/Draco & Bâtiments PBR réalistes
-- [ ] `src/games/terracity/assets/modelsManifest.ts` + `src/games/terracity/scene/ModelLoader.tsx` (Draco + auto-normalisation `targetSize` / `y = 0`)
-- [ ] 9 bâtiments architecturaux PBR réalistes par défaut + routes/voitures animées selon la population
-- [ ] `ASSETS_GUIDE.md` à la racine
+- [x] `src/games/terracity/assets/modelsManifest.ts` + `src/games/terracity/scene/ModelLoader.tsx` (Draco + auto-normalisation `targetSize` / `y = 0`)
+- [x] 9 bâtiments architecturaux PBR réalistes par défaut (`RealisticBuildings.tsx`) + voitures/train/avion/cargo à l'échelle du monde
+- [x] `ASSETS_GUIDE.md` à la racine
 
 ## Mise à jour 3D Réaliste — Étape 5 : Vérification finale `390×844`
 - [ ] Test zoom proche, dézoom complet & pan extrême (zéro bord visible)

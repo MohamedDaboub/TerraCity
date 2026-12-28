@@ -1,11 +1,13 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Html, useGLTF } from '@react-three/drei';
+import { useEffect, useRef, useState } from 'react';
+import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Coins, Plus } from 'lucide-react';
 import type * as THREE from 'three';
+import { resolveBuildingModelSpec } from '../assets/modelsManifest';
 import { getVisualTier } from '../engine/formulas';
 import type { BuildingCycleState, BuildingDefinition, BuildingId } from '../types';
-import { ProceduralBuilding } from './models/ProceduralBuildings';
+import { ModelAssetLoader } from './ModelLoader';
+import { RealisticBuilding } from './models/RealisticBuildings';
 
 interface BuildingMeshProps {
   definition: BuildingDefinition;
@@ -17,50 +19,11 @@ interface BuildingMeshProps {
   defenseBonusActive: boolean;
   lastUpgradedAt: number;
   lastTappedAt: number;
-  /** Prop optionnelle pour remplacer le modèle procédural par un fichier `.glb` externe. */
+  /** Prop optionnelle pour remplacer le bâtiment PBR par un `.glb` externe. */
   modelUrl?: string;
   onTap: (id: BuildingId, screenXPct: number, screenYPct: number) => void;
 }
 
-class ModelErrorBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { hasError: boolean }
-> {
-  public state = { hasError: false };
-  public static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  public componentDidUpdate(prevProps: { children: ReactNode }) {
-    if (prevProps.children !== this.props.children && this.state.hasError) {
-      this.setState({ hasError: false });
-    }
-  }
-  public render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
-  }
-}
-
-function GltfBuildingModel({ url }: { url: string }) {
-  const gltf = useGLTF(url);
-  const cloned = useMemo(() => {
-    const copy = gltf.scene.clone(true);
-    copy.traverse((node) => {
-      if ((node as THREE.Mesh).isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
-      }
-    });
-    return copy;
-  }, [gltf.scene]);
-  return <primitive object={cloned} />;
-}
-
-/**
- * Composant universel de bâtiment 3D cliquable.
- * Badges ultra-discrets (plus de grosses pilules noires !):
- * - Pièce dorée rebondissante lorsqu'un cycle est prêt à récolter (sans Manager).
- * - Petite pastille compacte (N{niveau}) + barre de progression fine en cours de cycle.
- */
 export function BuildingMesh({
   definition,
   level,
@@ -79,8 +42,11 @@ export function BuildingMesh({
   const [hovered, setHovered] = useState(false);
 
   const tier = getVisualTier(level);
-  const resolvedUrl =
-    tier !== 0 ? modelUrl ?? definition.modelUrls?.[tier] ?? definition.modelUrl : undefined;
+  const modelSpec = resolveBuildingModelSpec(
+    definition.id,
+    tier,
+    modelUrl ?? (tier !== 0 ? definition.modelUrls?.[tier] : undefined) ?? definition.modelUrl
+  );
 
   useEffect(() => {
     if (hovered) {
@@ -101,19 +67,19 @@ export function BuildingMesh({
       const sinceTap = now - lastTappedAt;
       if (lastTappedAt > 0 && sinceTap < 240) {
         const bounce = Math.sin((sinceTap / 240) * Math.PI);
-        scaleY = 1 - bounce * 0.09;
-        scaleXZ = 1 + bounce * 0.06;
+        scaleY = 1 - bounce * 0.06;
+        scaleXZ = 1 + bounce * 0.04;
       }
 
       const sinceUpgrade = now - lastUpgradedAt;
       if (lastUpgradedAt > 0 && sinceUpgrade < 460) {
         const t = sinceUpgrade / 460;
         const pop = Math.sin(t * Math.PI * 1.3) * (1 - t);
-        scaleY = 1 + pop * 0.24;
-        scaleXZ = 1 + pop * 0.14;
+        scaleY = 1 + pop * 0.16;
+        scaleXZ = 1 + pop * 0.09;
       }
 
-      const hoverBoost = hovered ? 1.03 : 1;
+      const hoverBoost = hovered ? 1.02 : 1;
       animGroupRef.current.scale.set(
         scaleXZ * hoverBoost,
         scaleY * hoverBoost,
@@ -122,7 +88,7 @@ export function BuildingMesh({
     }
 
     if (ringRef.current) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.5) * 0.05;
+      const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.5) * 0.04;
       ringRef.current.scale.set(pulse, pulse, 1);
     }
   });
@@ -137,8 +103,8 @@ export function BuildingMesh({
     onTap(definition.id, xPct, yPct);
   };
 
-  const proceduralFallback = (
-    <ProceduralBuilding
+  const pbrFallback = (
+    <RealisticBuilding
       id={definition.id}
       level={level}
       tier={tier}
@@ -149,7 +115,19 @@ export function BuildingMesh({
   );
 
   const markerHeight =
-    tier === 0 ? 0.95 : tier === 1 ? 1.55 : tier === 2 ? 2.2 : 2.9;
+    tier === 0
+      ? 4.2
+      : definition.id === 'airport'
+        ? 12.2
+        : definition.id === 'commercial' && tier === 3
+          ? 20.5
+          : tier === 1
+            ? 7.8
+            : tier === 2
+              ? 11.4
+              : 14.5;
+
+  const ringRadius = definition.id === 'airport' ? 14.5 : 6.6;
 
   return (
     <group
@@ -163,29 +141,24 @@ export function BuildingMesh({
       onPointerOut={() => setHovered(false)}
     >
       {(isSelected || hovered) && (
-        <mesh ref={ringRef} position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.22, 1.4, 32]} />
+        <mesh ref={ringRef} position={[0, 0.24, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[ringRadius, ringRadius + 0.75, 42]} />
           <meshBasicMaterial
             color={isSelected ? definition.accentHex : '#FFFFFF'}
             transparent
-            opacity={isSelected ? 0.9 : 0.45}
+            opacity={isSelected ? 0.85 : 0.45}
           />
         </mesh>
       )}
 
       <group ref={animGroupRef}>
-        {resolvedUrl ? (
-          <ModelErrorBoundary fallback={proceduralFallback}>
-            <Suspense fallback={proceduralFallback}>
-              <GltfBuildingModel url={resolvedUrl} />
-            </Suspense>
-          </ModelErrorBoundary>
-        ) : (
-          proceduralFallback
-        )}
+        <ModelAssetLoader
+          url={modelSpec?.url ?? null}
+          targetSize={modelSpec?.targetSize ?? 11}
+          fallback={pbrFallback}
+        />
       </group>
 
-      {/* Marqueur minimaliste : pièce dorée rebondissante / pastille + barre de cycle */}
       <Html
         position={[0, markerHeight, 0]}
         center
@@ -193,7 +166,7 @@ export function BuildingMesh({
         zIndexRange={[10, 0]}
       >
         {level === 0 ? (
-          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#FFFDF7] text-slate-700 shadow-md">
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#FFFDF7] shadow-md">
             <Plus className="h-3.5 w-3.5 stroke-[2.6]" style={{ color: definition.accentHex }} />
           </div>
         ) : cycle.readyToCollect && !hasManager ? (

@@ -26,11 +26,11 @@
 - [x] Build `npm run build` + Commit Git Étape 2
 
 ## Étape 3 — Scène 3D interactive & Évolution aux 4 Ères
-- [ ] Diorama terrestre + rivière animée + routes/végétation/lumières aux 4 Ères (`TerrainDiorama.tsx`)
-- [ ] 6 bâtiments procéduraux × 4 apparences distinctes + radar rotatif (`ProceduralBuildings.tsx`)
-- [ ] Composant universel `BuildingMesh.tsx` prêt pour `.glb` avec ErrorBoundary/fallback
-- [ ] Caméra tactile fluide format portrait (`OrbitControls` borné) et éclairages (`TerraCityScene.tsx`)
-- [ ] Build `npm run build` + Commit Git Étape 3
+- [x] Diorama terrestre + rivière animée + routes/végétation/lumières aux 4 Ères (`TerrainDiorama.tsx`)
+- [x] 6 bâtiments procéduraux × 4 apparences distinctes + radar rotatif (`ProceduralBuildings.tsx`)
+- [x] Composant universel `BuildingMesh.tsx` prêt pour `.glb` avec ErrorBoundary/fallback
+- [x] Caméra tactile fluide format portrait (`OrbitControls` borné) et éclairages (`TerraCityScene.tsx`)
+- [x] Build `npm run build` + Commit Git Étape 3
 
 ## Étape 4 — Interface tactile mobile-first (100 % français)
 - [ ] HUD supérieur complet (`TopHud.tsx`)

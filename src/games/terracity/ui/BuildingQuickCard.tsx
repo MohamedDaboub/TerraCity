@@ -67,7 +67,7 @@ export function BuildingQuickCard() {
   );
 
   return (
-    <div className="animate-slide-up absolute inset-x-2.5 bottom-2 z-20">
+    <div className="animate-slide-up pointer-events-auto absolute inset-x-2.5 bottom-2 z-20">
       <div className="rounded-[24px] border-2 border-[#E6DFCF] bg-[#FFFDF7]/97 p-3 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.42)] backdrop-blur-md">
         {/* En-tête */}
         <div className="flex items-start gap-2.5">
@@ -87,12 +87,12 @@ export function BuildingQuickCard() {
                 {level === 0 ? 'Vide' : `Niv. ${level}`}
               </span>
             </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-semibold text-[#5B687D]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className="min-w-0 max-w-full truncate text-[10px] font-semibold text-[#5B687D]">
                 {def.roleSummary}
               </span>
               {level > 0 && breakdown.totalMultiplier > 1 && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-800">
+                <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-800">
                   <Sparkles className="h-2.5 w-2.5" />
                   {formatMultiplier(breakdown.totalMultiplier)} actif !
                 </span>

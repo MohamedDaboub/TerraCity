@@ -38,7 +38,9 @@
 - [x] Polish bouton embauche Manager (`TeamPage.tsx`)
 
 ## Refonte Phase 1.5 — Étape 5 : Vérification navigateur `390×844`
-- [ ] Rendu 3D lumineux + cascade/rivière + arbres en grappes + train/avion/bateau
-- [ ] Test cycle manuel sans manager vs auto avec manager
-- [ ] Test affectation spécialiste (multiplicateur immédiatement visible)
-- [ ] Navigation fluide entre les 5 pages & `0` erreur console
+- [x] Rendu 3D lumineux + cascade/rivière + arbres en grappes + train/avion/bateau
+- [x] Test cycle manuel sans manager vs auto avec manager (`Directeur de Banque`)
+- [x] Test affectation spécialiste (`Ingénieur en Chef ×2` : `×19,4` → `×38,8` → `×41,9` avec Gare)
+- [x] Navigation fluide entre les 5 pages (`Carte`, `Ville`, `Équipe`, `Tech`, `Hub`) & `0` erreur console
+- [x] Correctifs QA : `pointer-events-none` sur l'overlay `Carte` (clics & rotation 3D directs), recul caméra portrait (cascade + gare + port + aéroport cadrés), wrap propre du badge fiche rapide
+- [x] `npm run build` final & commit Git

@@ -79,7 +79,7 @@ export function TerraCityGame() {
         <TopHud />
 
         {activeTab === 'map' ? (
-          <div className="relative flex-1">
+          <div className="pointer-events-none relative flex-1">
             <EventToast />
             <MapSideButtons />
             {!selectedBuildingId && (

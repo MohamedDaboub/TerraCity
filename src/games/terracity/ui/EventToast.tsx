@@ -31,7 +31,7 @@ export function EventToast() {
         : Gift;
 
   return (
-    <div className="animate-slide-up relative z-20 ml-2.5 mr-[96px] mt-2">
+    <div className="animate-slide-up pointer-events-auto relative z-20 ml-2.5 mr-[96px] mt-2">
       <div className={`flex items-start gap-2 rounded-2xl border-2 p-2.5 shadow-md ${tone}`}>
         <Icon className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">

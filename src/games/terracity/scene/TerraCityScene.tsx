@@ -118,7 +118,7 @@ function SceneContents() {
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        target={[0, -0.35, 0.25]}
+        target={[-0.35, -0.35, 0.25]}
         enableDamping
         dampingFactor={0.075}
         enablePan
@@ -126,7 +126,7 @@ function SceneContents() {
         rotateSpeed={0.68}
         zoomSpeed={0.85}
         minDistance={10}
-        maxDistance={42}
+        maxDistance={46}
         minPolarAngle={0.42}
         maxPolarAngle={1.24}
       />
@@ -172,7 +172,7 @@ export function TerraCityScene() {
         <Canvas
           shadows="soft"
           dpr={[1, 2]}
-          camera={{ position: [14.8, 16.5, 20.8], fov: 44, near: 0.5, far: 160 }}
+          camera={{ position: [18.4, 20.2, 26.2], fov: 44, near: 0.5, far: 180 }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',

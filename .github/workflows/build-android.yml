@@ -1,0 +1,124 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Type d’APK
+        required: true
+        default: debug
+        options: [debug, release]
+      version:
+        description: Version facultative (ex. 0.8.1)
+        type: string
+      version_code:
+        description: Code Android facultatif, supérieur au précédent pour une mise à jour
+        type: string
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MODE: ${{ inputs.mode || (startsWith(github.ref, 'refs/tags/v') && 'release' || 'debug') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Préparer la version
+        env:
+          REQUEST_VERSION: ${{ inputs.version }}
+          REQUEST_CODE: ${{ inputs.version_code }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const e = process.env;
+          const tag = e.GITHUB_REF_TYPE === 'tag' ? e.GITHUB_REF_NAME.slice(1) : '';
+          const name = e.REQUEST_VERSION || tag || p.version;
+          const code = Number(e.REQUEST_CODE || p.versionCode);
+          if (!/^\d+\.\d+\.\d+$/.test(name) || !Number.isSafeInteger(code) || code < 1 || code > 2100000000) throw Error('Version invalide');
+          if (tag && name !== tag) throw Error('Le tag doit correspondre à la version');
+          if (name !== p.version && !e.REQUEST_CODE) console.warn('Le versionCode du package est conservé.');
+          p.version = name;
+          p.versionCode = code;
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2));
+          fs.appendFileSync(e.GITHUB_ENV, 'VERSION=' + name + '\n');
+          JS
+      - run: npm ci
+      - run: npm test
+      - name: Construire le Web et générer Android
+        run: |
+          npm run build
+          # Le script appelle cap add android si nécessaire, écrit la version et le manifeste puis cap sync android.
+          node scripts/android.mjs
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          chmod +x android/gradlew
+      - name: Construire l’APK de test
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../apk
+          cp app/build/outputs/apk/debug/app-debug.apk "../apk/TerraCity-v$VERSION-debug.apk"
+      - name: Publier le debug
+        uses: actions/upload-artifact@v6
+        with:
+          name: TerraCity-v${{ env.VERSION }}-debug
+          path: apk/*-debug.apk
+          if-no-files-found: error
+      - name: Configurer les annonces de la release
+        if: env.MODE == 'release'
+        env:
+          ADMOB_ANDROID_APP_ID: ${{ env.MODE == 'release' && secrets.ADMOB_ANDROID_APP_ID || '' }}
+          VITE_ADMOB_BANNER_ID: ${{ env.MODE == 'release' && secrets.VITE_ADMOB_BANNER_ID || '' }}
+          VITE_ADMOB_INTERSTITIAL_ID: ${{ env.MODE == 'release' && secrets.VITE_ADMOB_INTERSTITIAL_ID || '' }}
+          VITE_ADMOB_REWARDED_ID: ${{ env.MODE == 'release' && secrets.VITE_ADMOB_REWARDED_ID || '' }}
+        run: npm run android:sync
+      - name: Compiler la variante release
+        if: env.MODE == 'release'
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Signer et vérifier la release
+        if: env.MODE == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Signature incomplète. Le debug reste disponible. Consultez VERSIONS_AND_APK_GUIDE.md."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/terracity.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk="apk/TerraCity-v$VERSION-release.apk"
+          "$tools/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+      - name: Publier la release signée
+        if: env.MODE == 'release'
+        uses: actions/upload-artifact@v6
+        with:
+          name: TerraCity-v${{ env.VERSION }}-release
+          path: apk/*-release.apk
+          if-no-files-found: error

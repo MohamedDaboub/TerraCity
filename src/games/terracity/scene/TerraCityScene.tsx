@@ -1,24 +1,32 @@
+import { tr } from '@/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer, MapControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import type { MapControls as MapControlsImpl } from 'three-stdlib';
+import type { BuildingId } from '../types';
 import { BUILDING_LIST } from '../config/buildings';
 import {
   getDefensePercent,
   getEraForPopulation,
+  getVisualTier,
   getPopulation,
   hasResearch,
   isDefenseBonusActive,
 } from '../engine/formulas';
 import { getMapDefinition, type MapBiomeConfig } from '../maps/mapsRegistry';
 import { useCityStore } from '../store/useCityStore';
+import { DistrictClusterRenderer } from './DistrictClusterRenderer';
 import { BuildingMesh } from './BuildingMesh';
-import { CoastalWorld } from './CoastalWorld';
+import { CoastalWorld, getCoastalTerrainHeight } from './CoastalWorld';
 import { InfrastructureNetwork } from './InfrastructureNetwork';
-import { UrbanInfill } from './UrbanInfill';
 
-function sunPositionFromAngles(elevationDeg: number, azimuthDeg: number, dist = 180): [number, number, number] {
+
+function sunPositionFromAngles(
+  elevationDeg: number,
+  azimuthDeg: number,
+  dist = 180
+): [number, number, number] {
   const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
   const theta = THREE.MathUtils.degToRad(azimuthDeg);
   return [
@@ -46,20 +54,40 @@ function ProceduralSkyEnvironment({ biome }: { biome: MapBiomeConfig }) {
       />
 
       <Environment resolution={256} frames={1} environmentIntensity={biome.envIntensity}>
-        <Lightformer form="ring" intensity={1.5} color={biome.hemiSky} position={[0, 12, 0]} rotation={[Math.PI / 2, 0, 0]} scale={24} />
-        <Lightformer form="circle" intensity={3.2} color={biome.sunColor} position={[sunPos[0] * 0.12, sunPos[1] * 0.12, sunPos[2] * 0.12]} scale={8} />
-        <Lightformer form="rect" intensity={0.65} color={biome.grassBase} position={[0, -6, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[32, 32, 1]} />
+        <Lightformer
+          form="ring"
+          intensity={1.5}
+          color={biome.hemiSky}
+          position={[0, 12, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={24}
+        />
+        <Lightformer
+          form="circle"
+          intensity={3.2}
+          color={biome.sunColor}
+          position={[sunPos[0] * 0.12, sunPos[1] * 0.12, sunPos[2] * 0.12]}
+          scale={8}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.65}
+          color={biome.grassBase}
+          position={[0, -6, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[32, 32, 1]}
+        />
       </Environment>
 
-      <fogExp2 attach="fog" args={[biome.fogColor, 0.0029]} />
+      <fog attach="fog" args={[biome.fogColor, 204, 380]} />
     </>
   );
 }
 
-const TARGET_MAX_X = 76;
-const TARGET_MAX_Z = 98;
+const TARGET_MAX_X = 94;
+const TARGET_MAX_Z = 145;
 const TARGET_MIN_Z = -68;
-const CAMERA_MAX_ABS = 185;
+const startTarget = new THREE.Vector3(0, 0, 8);
 
 function CameraBoundsGuard({
   controlsRef,
@@ -68,26 +96,61 @@ function CameraBoundsGuard({
   controlsRef: React.RefObject<MapControlsImpl | null>;
   activeMapId: string;
 }) {
+  const selected = useCityStore((s) => s.selectedBuildingId);
+  const tier = useCityStore((s) => (selected ? getVisualTier(s.levels[selected]) : 0));
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    // Vue cinématique sud→nord : Mer & Pont Suspendu au premier plan, Ville au centre, Barrage & Montagnes au fond !
-    controls.target.set(0, 0, 6);
-    controls.object.position.set(62, 68, 124);
-    controls.update();
-  }, [activeMapId, controlsRef]);
+    const overview = () => {
+      controls.target.copy(startTarget);
+      controls.object.position.set(44, 129, 166);
+      controls.update();
+    };
+    if (selected) {
+      const [x, , z] = getMapDefinition(useCityStore.getState().activeMapId).layout[selected].position;
+      // Garder le centre du terrain sur l’axe de vue, au-dessus de la fiche.
+      const size: Partial<Record<BuildingId, number>> = {
+        stadium:1.94,park:2.1,resort:1.6,culture:1.44,
+        airport: 2.95,
+        dam: 1.94,
+        energy: 2.05,
+        business: 2.45,
+        port: 1.52,
+        station: 1.48,
+      };
+      const scale =
+        (size[selected] ?? 1.23) + (tier >= 2 ? .54 : 0) +
+        Math.max(0, tier - 1) * (selected === 'business' ? 0.26 : selected === 'commercial' ? 0.16 : 0.073);
+      const coast = selected === "resort" ? -1 : 1;
+      controls.target.set(x + 2.55 * scale, 0, z + coast * 5.1 * scale);
+      controls.object.position.set(x + 17.5 * scale, 29 * scale, z + coast * 35 * scale);
+      controls.update();
+    } else overview();
+    const zoom = (event: Event) => {
+      const factor = (event as CustomEvent<number>).detail;
+      if (!factor) return overview();
+      const offset = controls.object.position.clone().sub(controls.target);
+      const distance = THREE.MathUtils.clamp(offset.length() * factor, 24, 215);
+      controls.object.position.copy(controls.target).add(offset.setLength(distance));
+      controls.update();
+    };
+    window.addEventListener('city-zoom', zoom);
+    return () => window.removeEventListener('city-zoom', zoom);
+  }, [activeMapId, controlsRef, selected, tier]);
 
   useFrame(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -TARGET_MAX_X, TARGET_MAX_X);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, TARGET_MIN_Z, TARGET_MAX_Z);
-    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 4);
-
-    const cam = controls.object;
-    cam.position.x = THREE.MathUtils.clamp(cam.position.x, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
-    cam.position.z = THREE.MathUtils.clamp(cam.position.z, -CAMERA_MAX_ABS, CAMERA_MAX_ABS);
-    cam.position.y = Math.max(8, cam.position.y);
+    const t = controls.target;
+    const dx = THREE.MathUtils.clamp(t.x, -TARGET_MAX_X, TARGET_MAX_X) - t.x;
+    const dz = THREE.MathUtils.clamp(t.z, TARGET_MIN_Z, TARGET_MAX_Z) - t.z;
+    // Déplacer ensemble caméra et cible préserve le zoom et l’angle aux butées.
+    const cam = controls.object.position;
+    cam.x += dx;
+    cam.z += dz;
+    cam.y = Math.max(8, cam.y - t.y, getCoastalTerrainHeight(cam.x, cam.z) + 4);
+    controls.object.lookAt(t.x + dx, 0, t.z + dz);
+    t.set(t.x + dx, 0, t.z + dz);
   });
   return null;
 }
@@ -97,7 +160,6 @@ function SceneContents() {
   const activeMapId = useCityStore((s) => s.activeMapId);
   const levels = useCityStore((s) => s.levels);
   const modules = useCityStore((s) => s.modules);
-  const cycles = useCityStore((s) => s.cycles);
   const managersHired = useCityStore((s) => s.managersHired);
   const unlockedResearch = useCityStore((s) => s.unlockedResearch);
   const selectedBuildingId = useCityStore((s) => s.selectedBuildingId);
@@ -157,7 +219,7 @@ function SceneContents() {
       </mesh>
 
       {/* Géographie côtière continue 640×640 : Montagnes → Retenue → Fleuve → Mer → Pont suspendu → Ville en face */}
-      <CoastalWorld biome={biome} eraId={era.id} />
+      <CoastalWorld biome={biome} hasPort={levels.port > 0} />
 
       {/* Réseau routier & ferroviaire 100 % continu + tunnels + trafic instancié + train 5 wagons */}
       <InfrastructureNetwork
@@ -168,10 +230,8 @@ function SceneContents() {
         hasPort={levels.port > 0}
       />
 
-      {/* Densification urbaine automatique InstancedMesh */}
-      <UrbanInfill eraId={era.id} population={population} />
-
-      {/* Les 12 secteurs jouables × 6 paliers visuels PBR/GLB */}
+      <DistrictClusterRenderer levels={levels} />
+      {/* Les 16 secteurs jouables × 6 paliers visuels PBR/GLB */}
       {BUILDING_LIST.map((def) => {
         const placement = mapDef.layout[def.id];
         return (
@@ -183,7 +243,6 @@ function SceneContents() {
               rotationY: placement.rotationY,
             }}
             level={levels[def.id]}
-            cycle={cycles[def.id]}
             hasManager={managersHired[def.id]}
             eraEmissive={era.theme.emissiveLevel}
             isSelected={selectedBuildingId === def.id}
@@ -198,7 +257,6 @@ function SceneContents() {
       <MapControls
         ref={controlsRef}
         makeDefault
-        target={[0, 0, 6]}
         screenSpacePanning={false}
         enableDamping
         dampingFactor={0.072}
@@ -209,9 +267,9 @@ function SceneContents() {
         enableZoom
         zoomSpeed={0.95}
         minDistance={24}
-        maxDistance={195}
+        maxDistance={215}
         minPolarAngle={0.38}
-        maxPolarAngle={1.2}
+        maxPolarAngle={1.1}
         touches={{
           ONE: THREE.TOUCH.PAN,
           TWO: THREE.TOUCH.DOLLY_ROTATE,
@@ -235,26 +293,26 @@ export function TerraCityScene() {
     <div className="relative h-full w-full" style={{ backgroundColor: mapDef.biome.fogColor }}>
       {contextLost ? (
         <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-slate-900">
-          <p className="font-display text-lg font-bold">Rendu 3D en pause</p>
-          <p className="mt-2 text-xs text-slate-700">Le contexte graphique a été libéré.</p>
+          <p className="font-display text-lg font-bold">{tr("Rendu 3D en pause")}</p>
+          <p className="mt-2 text-xs text-slate-700">{tr("Le contexte graphique a été libéré.")}</p>
           <button
             type="button"
             onClick={() => setContextLost(false)}
             className="mt-4 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950"
           >
-            Recharger la carte
+            {tr("Recharger la carte")}
           </button>
         </div>
       ) : (
         <Canvas
           shadows="soft"
-          dpr={[1, 2]}
-          camera={{ position: [62, 68, 124], fov: 46, near: 1.0, far: 720 }}
+          dpr={[1, 1.5]}
+          camera={{ position: [44, 129, 166], fov: 46, near: 1.0, far: 720 }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.02,
+            toneMappingExposure: 1.09,
           }}
           onCreated={({ gl }) => {
             gl.shadowMap.type = THREE.PCFSoftShadowMap;

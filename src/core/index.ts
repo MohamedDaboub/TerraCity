@@ -4,7 +4,7 @@ export { GAMES_LIST, getAvailableGames } from './gamesList';
 export { AdSimulationModal } from './components/AdSimulationModal';
 export {
   isDevToolsEnabled,
-  computeIntegritySignature,
+  OFFLINE_LIMIT_SEC,
   writeSignedStorage,
   readSignedStorage,
   evaluateSafeOfflineSeconds,

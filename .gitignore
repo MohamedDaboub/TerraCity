@@ -11,3 +11,9 @@ android/
 ios/
 coverage/
 *.log
+
+*.jks
+*.keystore
+*.p12
+*.terracity.json
+*.b64

@@ -1,3 +1,7 @@
+import { tr } from '@/i18n';
+import { OFFLINE_LIMIT_SEC } from '@core/security/antiCheat';
+import { MANAGERS } from '../config/managers';
+import type { ManagerPowerRuntime, BoostMultiplierValue } from '../types';
 import { BUILDING_ORDER, BUILDINGS } from '../config/buildings';
 import { BUILDING_MODULES } from '../config/modules';
 import { getSpecialistMultiplier } from '../config/specialists';
@@ -24,13 +28,7 @@ export const DEFENSE_BONUS_THRESHOLD = 80;
 export const DEFENSE_BONUS_MULTIPLIER = 1.5;
 export const DEFENSE_EVENT_SHIELD_THRESHOLD = 60;
 export const MAX_ENERGY_COST_REDUCTION = 0.35;
-export const AD_BOOST_DURATION_SEC = 120;
-export const HUB_X5_BOOST_DURATION_SEC = 180;
-export const HUB_X5_BOOST_COST = 20;
 export const HUB_EPIC_CHEST_COST = 35;
-export const BASE_MAX_OFFLINE_SEC = 2 * 3600;
-export const RESEARCH_OFFLINE_BONUS_SEC = 30 * 60;
-export const HARD_MAX_OFFLINE_SEC = 16 * 3600;
 export const MIN_OFFLINE_TRIGGER_SEC = 30;
 export const OFFLINE_EFFICIENCY = 0.65;
 export const MAX_BULK_BUY_COUNT = 100;
@@ -47,13 +45,13 @@ export const LEVEL_MILESTONES: readonly { level: number; mult: number }[] = [
 export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   {
     id: 1,
-    name: 'Avant-poste',
-    shortName: 'Ère 1',
+    name: tr('Avant-poste'),
+    shortName: tr('Ère 1'),
     minPop: 0,
     nextThreshold: 100,
     hubReward: 0,
-    description: 'Une ville côtière naissante entre montagnes, barrage et océan.',
-    unlockSummary: 'Maisons côtières, barrage actif & premières avenues',
+    description: tr('Une ville côtière naissante entre montagnes, barrage et océan.'),
+    unlockSummary: tr('Maisons côtières, gorge fluviale & premières avenues'),
     accentHex: '#22C55E',
     theme: {
       skyTop: '#3887D9',
@@ -77,13 +75,13 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   },
   {
     id: 2,
-    name: 'Cité en essor',
-    shortName: 'Ère 2',
+    name: tr('Cité en essor'),
+    shortName: tr('Ère 2'),
     minPop: 100,
     nextThreshold: 500,
     hubReward: 50,
-    description: 'Immeubles haussmanniens et quartiers urbains bordent désormais les avenues.',
-    unlockSummary: 'Densification urbaine, lampadaires & trafic accru',
+    description: tr('Immeubles haussmanniens et quartiers urbains bordent désormais les avenues.'),
+    unlockSummary: tr('Densification urbaine, lampadaires & trafic accru'),
     accentHex: '#F59E0B',
     theme: {
       skyTop: '#2E7AC9',
@@ -107,13 +105,13 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   },
   {
     id: 3,
-    name: 'Métropole',
-    shortName: 'Ère 3',
+    name: tr('Métropole'),
+    shortName: tr('Ère 3'),
     minPop: 500,
     nextThreshold: 2500,
     hubReward: 120,
-    description: 'Tours modernes, trafic dense sur le pont suspendu et essor de la ville en face.',
-    unlockSummary: 'Skyline dense, avenues illuminées & ville en face',
+    description: tr('Tours modernes, trafic dense sur le pont suspendu et essor de la ville en face.'),
+    unlockSummary: tr('Skyline dense, avenues illuminées & ville en face'),
     accentHex: '#0EA5E9',
     theme: {
       skyTop: '#2A589C',
@@ -137,13 +135,13 @@ export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   },
   {
     id: 4,
-    name: 'Capitale Stratégique',
-    shortName: 'Ère 4',
+    name: tr('Capitale Stratégique'),
+    shortName: tr('Ère 4'),
     minPop: 2500,
     nextThreshold: null,
     hubReward: 300,
-    description: 'Une métropole côtière rayonnante avec skyline monumentale des deux côtés de la baie.',
-    unlockSummary: 'Gratte-ciel vitrés, illuminations & prestige maximal',
+    description: tr('Une métropole côtière rayonnante avec skyline monumentale des deux côtés de la baie.'),
+    unlockSummary: tr('Gratte-ciel vitrés, illuminations & prestige maximal'),
     accentHex: '#8B5CF6',
     theme: {
       skyTop: '#20458A',
@@ -171,14 +169,14 @@ export function getEraById(id: EraId): EraDefinition {
   return ERA_DEFINITIONS[id - 1];
 }
 
-/** 6 paliers visuels 3D : 0 (terrain), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100+) */
+/** 6 paliers visuels 3D : 0 (terrain), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100–199), 6 (200+) */
 export function getVisualTier(level: number): VisualTier {
   if (level <= 0) return 0;
   if (level < 10) return 1;
   if (level < 25) return 2;
   if (level < 50) return 3;
   if (level < 100) return 4;
-  return 5;
+  return level < 200 ? 5 : 6;
 }
 
 export function getMilestoneMultiplier(level: number): number {
@@ -208,10 +206,10 @@ export function getNextMilestone(level: number): {
 }
 
 export function getNextTierLabel(level: number): string | null {
-  if (level <= 0) return 'Construire (Niv. 1)';
+  if (level <= 0) return tr('Construire (Niv. 1)');
   const next = getNextMilestone(level);
-  if (!next) return 'Méga-structure (Niv. 100+)';
-  return `Niv. ${next.target} : ×${next.mult}`;
+  if (!next) return tr('Méga-structure (Niv. 200+)');
+  return tr('Niv. {} : ×{}', next.target, next.mult);
 }
 
 export function getEraForPopulation(population: number): EraDefinition {
@@ -236,7 +234,7 @@ export function getEraProgress(population: number): {
 
 export function hasResearch(
   unlockedResearch: readonly ResearchNodeDefinition['id'][],
-  id: ResearchNodeDefinition['id']
+  id: ResearchNodeDefinition['id'],
 ): boolean {
   return unlockedResearch.includes(id);
 }
@@ -244,7 +242,7 @@ export function hasResearch(
 /** Agrège les effets de tous les modules internes d'un bâtiment */
 export function getBuildingModuleEffects(
   buildingId: BuildingId,
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
 ): {
   incomeMult: number;
   speedMult: number;
@@ -291,47 +289,58 @@ export function getBuildingModuleEffects(
   };
 }
 
+export function getBuildingMW(
+  id: BuildingId,
+  level: number,
+  modules?: BuildingModulesState,
+  powers?: Powers,
+  now = Date.now(),
+) {
+  if (level <= 0) return 0;
+  const def = BUILDINGS[id];
+  if (!def.mwProduced) return -Math.round(def.mwRequired + (level - 1) * 1.35);
+  const bonus = getBuildingModuleEffects(id, modules).mwBonus;
+  const multiplier =
+    powers && powers[id].activeUntil > now ? 1 + (MANAGERS[id].power.mwBonusPct ?? 0) / 100 : 1;
+  return Math.round((def.mwProduced * (1 + (level - 1) * 0.45) + bonus) * multiplier);
+}
+
 /** Calcule le réseau électrique global en Mégawatts (MW) */
 export function getPowerGridStats(
   levels: BuildingLevels,
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
+  powers?: Powers,
+  now = Date.now(),
 ): PowerGridStats {
   let producedMw = 15; // micro-groupe de secours
   let usedMw = 0;
 
   for (const id of BUILDING_ORDER) {
-    const lv = Math.max(0, levels[id]);
-    if (lv === 0) continue;
-    const def = BUILDINGS[id];
-    const modFx = getBuildingModuleEffects(id, modules);
-
-    if (def.mwProduced > 0) {
-      producedMw += Math.round(def.mwProduced * (1 + (lv - 1) * 0.45) + modFx.mwBonus);
-    }
-    if (def.mwRequired > 0) {
-      usedMw += Math.round(def.mwRequired + Math.max(0, lv - 1) * 1.35);
-    }
+    const mw = getBuildingMW(id, levels[id], modules, powers, now);
+    if (mw > 0) producedMw += mw;
+    else usedMw -= mw;
   }
 
   const surplusMw = producedMw - usedMw;
   const deficit = surplusMw < 0;
-  // Bonus vente de surplus électrique en $/s (max +2000 $/s scaled later)
-  const surplusBonusPerSec = surplusMw > 0 ? Math.round(surplusMw * 0.85) : 0;
-  const efficiencyMult = deficit ? Math.max(0.65, 1 - Math.abs(surplusMw) / Math.max(10, producedMw) * 0.35) : 1;
+  // Le groupe de secours ne produit aucun revenu commercial.
+  const surplusBonusPerSec = Math.round(Math.max(0, surplusMw - 15) * 0.85);
+  const efficiencyMult = deficit ? 0.5 : 1;
 
   return { producedMw, usedMw, surplusMw, deficit, surplusBonusPerSec, efficiencyMult };
 }
 
 export function getEnergyStats(
   levels: BuildingLevels,
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
+  powers?: Powers,
 ): {
   produced: number;
   used: number;
   deficit: boolean;
   reductionPct: number;
 } {
-  const power = getPowerGridStats(levels, modules);
+  const power = getPowerGridStats(levels, modules, powers);
   const damFx = getBuildingModuleEffects('dam', modules);
   const energyFx = getBuildingModuleEffects('energy', modules);
   const cityFx = getBuildingModuleEffects('cityhall', modules);
@@ -339,7 +348,7 @@ export function getEnergyStats(
     MAX_ENERGY_COST_REDUCTION,
     Math.max(0, levels.energy) * 0.02 +
       Math.max(0, levels.dam - 1) * 0.01 +
-      (damFx.costReductionPct + energyFx.costReductionPct + cityFx.costReductionPct) / 100
+      (damFx.costReductionPct + energyFx.costReductionPct + cityFx.costReductionPct) / 100,
   );
   return {
     produced: power.producedMw,
@@ -352,11 +361,11 @@ export function getEnergyStats(
 export function getCostDiscountMultiplier(
   levels: BuildingLevels,
   unlockedResearch: readonly ResearchNodeDefinition['id'][],
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
 ): number {
   const energyDisc = getEnergyStats(levels, modules).reductionPct;
   const researchDisc = hasResearch(unlockedResearch, 'cost_reduction_1') ? 0.15 : 0;
-  return Math.max(0.45, 1 - energyDisc - researchDisc);
+  return Math.max(0.45, 1 - energyDisc - researchDisc - Math.min(0.12, levels.culture * 0.004));
 }
 
 export function getUpgradeCost(
@@ -364,13 +373,16 @@ export function getUpgradeCost(
   currentLevel: number,
   levels: BuildingLevels,
   unlockedResearch: readonly ResearchNodeDefinition['id'][],
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
 ): number {
   const def = BUILDINGS[buildingId];
+  if (currentLevel === 0) return def.baseCost;
   const discountMult = getCostDiscountMultiplier(levels, unlockedResearch, modules);
   const raw = def.baseCost * Math.pow(def.growth, Math.max(0, currentLevel)) * discountMult;
   return Math.max(1, Math.floor(raw));
 }
+
+type Powers = Record<BuildingId, ManagerPowerRuntime>;
 
 export function getBulkUpgradeCost(
   buildingId: BuildingId,
@@ -379,42 +391,47 @@ export function getBulkUpgradeCost(
   unlockedResearch: readonly ResearchNodeDefinition['id'][],
   budget: number,
   mode: BuyMode,
-  modules?: BuildingModulesState
+  modules?: BuildingModulesState,
+  powers?: Powers,
+  now = Date.now(),
 ): BulkCostResult {
-  if (mode === 'x1') {
-    const totalCost = getUpgradeCost(buildingId, currentLevel, levels, unlockedResearch, modules);
-    return { count: 1, totalCost, canAfford: budget >= totalCost };
-  }
-  if (mode === 'x10') {
-    let totalCost = 0;
-    for (let i = 0; i < 10; i += 1) {
-      totalCost += getUpgradeCost(buildingId, currentLevel + i, levels, unlockedResearch, modules);
-    }
-    return { count: 10, totalCost, canAfford: budget >= totalCost };
-  }
+  const discount = BUILDING_ORDER.reduce(
+    (pct, id) =>
+      pct + (powers && powers[id].activeUntil > now ? (MANAGERS[id].power.costDiscountPct ?? 0) : 0),
+    0,
+  );
+  const factor = 1 - Math.min(45, discount) / 100;
+  const limit = mode === 'x1' ? 1 : mode === 'x10' ? 10 : MAX_BULK_BUY_COUNT;
   let totalCost = 0;
   let count = 0;
-  while (count < MAX_BULK_BUY_COUNT) {
-    const next = getUpgradeCost(buildingId, currentLevel + count, levels, unlockedResearch, modules);
-    if (totalCost + next > budget) break;
-    totalCost += next;
-    count += 1;
+  // Le même devis sert au bouton, au mode Max et au débit. Le foncier a un prix fixe.
+  while (count < limit) {
+    const level = currentLevel + count;
+    const cost = getUpgradeCost(
+      buildingId,
+      level,
+      { ...levels, [buildingId]: level },
+      unlockedResearch,
+      modules,
+    );
+    const next = totalCost + (level === 0 ? cost : Math.max(1, Math.floor(cost * factor)));
+    if (mode === 'max' && next > budget && count > 0) break;
+    totalCost = next;
+    count++;
   }
-  if (count === 0) {
-    return {
-      count: 1,
-      totalCost: getUpgradeCost(buildingId, currentLevel, levels, unlockedResearch, modules),
-      canAfford: false,
-    };
-  }
-  return { count, totalCost, canAfford: true };
+  return { count, totalCost, canAfford: budget >= totalCost };
 }
 
-export function getPopulation(
-  levels: BuildingLevels,
-  mapId?: MapId,
-  modules?: BuildingModulesState
-): number {
+export function managerEffects(id: BuildingId, powers?: Powers, now = Date.now()) {
+  const power = powers && powers[id].activeUntil > now ? MANAGERS[id].power : undefined;
+  return {
+    managerIncomeMult: power?.incomeMult ?? 1,
+    managerSpeedMult: power?.speedMult ?? 1,
+    surplusMult: power?.surplusMult ?? 1,
+  };
+}
+
+export function getPopulation(levels: BuildingLevels, mapId?: MapId, modules?: BuildingModulesState): number {
   let residentialPop = 0;
   for (let i = 1; i <= Math.max(0, levels.residential); i += 1) {
     residentialPop += 14 + Math.floor(4.2 * Math.pow(i, 1.15));
@@ -424,14 +441,18 @@ export function getPopulation(
   const hospMod = getBuildingModuleEffects('hospital', modules).popPct;
   const hospitalMult = 1 + Math.max(0, levels.hospital) * 0.06 + (resMod + hospMod) / 100;
   const regionalMult = mapId === 'valley' ? 1.15 : 1;
-  const multiplier = (1 + Math.max(0, levels.cityhall) * 0.04) * hospitalMult * regionalMult;
+  const attraction =
+    1 +
+    Math.min(0.4, levels.stadium * 0.012) +
+    Math.min(0.2, levels.culture * 0.005) +
+    (getBuildingModuleEffects('stadium', modules).popPct +
+      getBuildingModuleEffects('culture', modules).popPct) /
+      100;
+  const multiplier = attraction * (1 + Math.max(0, levels.cityhall) * 0.04) * hospitalMult * regionalMult;
   return Math.floor((residentialPop + cityHallPop) * multiplier);
 }
 
-export function getDefensePercent(
-  levels: BuildingLevels,
-  modules?: BuildingModulesState
-): number {
+export function getDefensePercent(levels: BuildingLevels, modules?: BuildingModulesState): number {
   const defLevel = Math.max(0, levels.defense);
   const defMod = getBuildingModuleEffects('defense', modules).defenseBonus;
   const hospMod = getBuildingModuleEffects('hospital', modules).defenseBonus;
@@ -449,7 +470,7 @@ export function getDefenseMultiplier(defensePct: number): number {
 
 export function getUnlockedSpecialistSlots(
   level: number,
-  unlockedResearch: readonly ResearchNodeDefinition['id'][]
+  unlockedResearch: readonly ResearchNodeDefinition['id'][],
 ): 0 | 1 | 2 {
   if (level <= 0) return 0;
   if (level >= 25 || hasResearch(unlockedResearch, 'extra_specialist_slot')) return 2;
@@ -458,7 +479,7 @@ export function getUnlockedSpecialistSlots(
 
 export function getAssignedSpecialists(
   specialists: Record<string, OwnedSpecialist>,
-  buildingId: BuildingId
+  buildingId: BuildingId,
 ): OwnedSpecialist[] {
   return Object.values(specialists)
     .filter((s) => s.assignedBuildingId === buildingId)
@@ -467,7 +488,7 @@ export function getAssignedSpecialists(
 
 export function getBuildingSpecialistMultiplier(
   specialists: Record<string, OwnedSpecialist>,
-  buildingId: BuildingId
+  buildingId: BuildingId,
 ): number {
   const assigned = getAssignedSpecialists(specialists, buildingId);
   if (assigned.length === 0) return 1;
@@ -482,6 +503,9 @@ export function getBuildingCycleBreakdown(params: {
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
   boostMultiplier: 1 | 2 | 5 | 10 | 20;
   prestigeMult?: number;
+  managerPowers?: Powers;
+  now?: number;
+  power?: PowerGridStats;
   managerIncomeMult?: number;
   managerSpeedMult?: number;
   eventIncomeMultiplier?: number;
@@ -545,7 +569,7 @@ export function getBuildingCycleBreakdown(params: {
       ? 1 + Math.max(0, levels.station) * 0.08 + (stationSyn + portSyn) / 100
       : 1;
 
-  const power = getPowerGridStats(levels, modules);
+  const power = params.power ?? getPowerGridStats(levels, modules, params.managerPowers, params.now);
   const powerMult = power.efficiencyMult;
 
   const regionalIncomeMult =
@@ -555,7 +579,17 @@ export function getBuildingCycleBreakdown(params: {
         ? 1.4
         : 1;
 
+  const tourism = (n: number) => Math.min(0.5, n * 0.025);
+  const visitors =
+    buildingId === 'resort'
+      ? 1 + tourism(levels.park) + tourism(levels.airport) + tourism(levels.port) / 2
+      : buildingId === 'commercial' || buildingId === 'airport'
+        ? 1 + tourism(levels.park)
+        : buildingId === 'park'
+          ? 1 + tourism(levels.business) / 2 + tourism(levels.port) / 2
+          : 1;
   const totalMultiplier =
+    visitors *
     milestoneMult *
     moduleMult *
     specialistMult *
@@ -570,13 +604,19 @@ export function getBuildingCycleBreakdown(params: {
     boostMultiplier *
     eventIncomeMultiplier;
 
-  const payoutPerCycle = Math.max(1, Math.round(basePayout * totalMultiplier));
+  const payoutPerCycle = Math.max(1, Math.round((basePayout * totalMultiplier) / powerMult)) * powerMult;
 
   const speedTech = hasResearch(unlockedResearch, 'production_speed_1') ? 1.25 : 1;
-  const effectiveCycleSec = Math.max(0.45, def.baseCycleSec / (speedTech * modFx.speedMult * managerSpeedMult));
+  const effectiveCycleSec = Math.max(
+    0.45,
+    def.baseCycleSec / (speedTech * modFx.speedMult * managerSpeedMult),
+  );
   const rpPerCycle =
     buildingId === 'research'
-      ? Math.max(1, Math.round((0.9 + level * 0.55) * modFx.rpMult * specialistMult * (boostMultiplier > 1 ? 1.5 : 1)))
+      ? Math.max(
+          1,
+          Math.round((0.9 + level * 0.55) * modFx.rpMult * specialistMult * (boostMultiplier > 1 ? 1.5 : 1)),
+        ) * powerMult
       : 0;
 
   return {
@@ -603,6 +643,8 @@ export function getCityIncomeSummary(params: {
   levels: BuildingLevels;
   modules?: BuildingModulesState;
   managersHired: BuildingBooleans;
+  managerPowers?: Powers;
+  now?: number;
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
   boostMultiplier: 1 | 2 | 5 | 10 | 20;
@@ -610,16 +652,22 @@ export function getCityIncomeSummary(params: {
   eventIncomeMultiplier?: number;
   mapId?: MapId;
 }): CityIncomeSummary {
-  const power = getPowerGridStats(params.levels, params.modules);
+  const power = getPowerGridStats(params.levels, params.modules, params.managerPowers, params.now);
   const pMult = params.prestigeMult ?? 1;
-  let totalAutomatedPerSec = power.surplusBonusPerSec * params.boostMultiplier * pMult;
-  let totalPotentialPerSec = power.surplusBonusPerSec * params.boostMultiplier * pMult;
+  let totalAutomatedPerSec =
+    power.surplusBonusPerSec *
+    params.boostMultiplier *
+    pMult *
+    managerEffects('dam', params.managerPowers, params.now).surplusMult;
+  let totalPotentialPerSec = totalAutomatedPerSec;
   let rpPerSec = 0;
 
   for (const id of BUILDING_ORDER) {
     if (params.levels[id] <= 0) continue;
     const b = getBuildingCycleBreakdown({
       buildingId: id,
+      power,
+      ...managerEffects(id, params.managerPowers, params.now),
       levels: params.levels,
       modules: params.modules,
       specialists: params.specialists,
@@ -647,17 +695,6 @@ export function getCityIncomeSummary(params: {
   };
 }
 
-export function getMaxOfflineSeconds(
-  researchLevel: number,
-  unlockedResearch: readonly ResearchNodeDefinition['id'][]
-): number {
-  const techBonus = hasResearch(unlockedResearch, 'offline_extension') ? 4 * 3600 : 0;
-  return Math.min(
-    HARD_MAX_OFFLINE_SEC,
-    BASE_MAX_OFFLINE_SEC + Math.max(0, researchLevel) * RESEARCH_OFFLINE_BONUS_SEC + techBonus
-  );
-}
-
 export function calculateOfflineReport(params: {
   levels: BuildingLevels;
   modules?: BuildingModulesState;
@@ -665,27 +702,51 @@ export function calculateOfflineReport(params: {
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: readonly ResearchNodeDefinition['id'][];
   elapsedSec: number;
+  mapId?: MapId;
+  prestigeMult?: number;
+  perks?: readonly string[];
+  boostMultiplier?: BoostMultiplierValue;
+  boostRemainingSec?: number;
+  managerPowers?: Powers;
+  startMs?: number;
 }): OfflineReport | null {
   if (!Number.isFinite(params.elapsedSec) || params.elapsedSec < MIN_OFFLINE_TRIGGER_SEC) return null;
   const automatedCount = BUILDING_ORDER.filter(
-    (id) => params.levels[id] > 0 && params.managersHired[id]
+    (id) => params.levels[id] > 0 && params.managersHired[id],
   ).length;
   if (automatedCount === 0) return null;
 
-  const summary = getCityIncomeSummary({
-    levels: params.levels,
-    modules: params.modules,
-    managersHired: params.managersHired,
-    specialists: params.specialists,
-    unlockedResearch: params.unlockedResearch,
-    boostMultiplier: 1,
-    eventIncomeMultiplier: 1,
-  });
-
-  const maxOfflineSec = getMaxOfflineSeconds(params.levels.research, params.unlockedResearch);
+  const maxOfflineSec = OFFLINE_LIMIT_SEC;
   const cappedSec = Math.min(Math.floor(params.elapsedSec), maxOfflineSec);
-  const baseEarned = Math.max(10, Math.floor(summary.totalAutomatedPerSec * cappedSec * OFFLINE_EFFICIENCY));
-  const rpEarned = Math.floor(summary.rpPerSec * cappedSec * OFFLINE_EFFICIENCY);
+  const efficiency =
+    OFFLINE_EFFICIENCY +
+    (hasResearch(params.unlockedResearch, 'offline_extension') ? 0.15 : 0) +
+    (params.perks?.includes('offline_6h') ? 0.2 : 0);
+
+  // Intégrer chaque intervalle à son taux réel, sans prolonger les pouvoirs expirés.
+  const start = params.startMs ?? Date.now() - params.elapsedSec * 1000;
+  const boostEnd = params.boostRemainingSec ?? 0;
+  const ends = [
+    boostEnd,
+    ...Object.values(params.managerPowers ?? {}).map((p) => (p.activeUntil - start) / 1000),
+  ]
+    .filter((t) => t > 0 && t < cappedSec)
+    .sort((a, b) => a - b);
+  let cash = 0,
+    rp = 0,
+    from = 0;
+  for (const to of [...ends, cappedSec]) {
+    const summary = getCityIncomeSummary({
+      ...params,
+      now: start + from * 1000,
+      boostMultiplier: from < boostEnd ? (params.boostMultiplier ?? 1) : 1,
+    });
+    cash += summary.totalAutomatedPerSec * (to - from);
+    rp += summary.rpPerSec * (to - from);
+    from = to;
+  }
+  const baseEarned = Math.floor(cash * efficiency);
+  const rpEarned = Math.floor(rp * efficiency);
 
   return {
     elapsedSec: Math.floor(params.elapsedSec),

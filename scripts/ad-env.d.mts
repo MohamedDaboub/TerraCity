@@ -1,0 +1,1 @@
+export function adEnv(mode: string): {app:string;live:boolean};

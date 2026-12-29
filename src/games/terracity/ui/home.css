@@ -1,0 +1,211 @@
+.landing {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #fffdf6;
+}
+.coast {
+  flex: 1;
+  min-height: 188px;
+  background: #48acd6 url(/terracity/coast.webp) center 55% / cover;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: max(22px, env(safe-area-inset-top));
+  padding-bottom: 32px;
+}
+.coast h1 {
+  transform: rotate(-5deg);
+  color: white;
+  letter-spacing: -0.06em;
+  font-size: clamp(50px, 16vw, 76px);
+  font-weight: 1000;
+  line-height: 1;
+  text-shadow:
+    0 5px #0f4358,
+    0 8px 8px #08314770;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 7px #104459;
+}
+.coast h1 span {
+  color: #ffdc60;
+}
+.coast small {
+  display: block;
+  color: white;
+  text-align: center;
+  letter-spacing: 0.42em;
+  font-size: 18px;
+  margin: 6px auto 0;
+  padding-left: 0.42em;
+}
+.home-actions {
+  margin-top: -24px;
+  border-radius: 26px 26px 0 0;
+  background: #fffdf6;
+  padding: 0 22px 10px;
+}
+.start-game {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  margin: -18px 0 12px;
+  padding: 13px 10px 17px;
+  border-radius: 20px;
+  background: #ffca50;
+  border: 3px solid #fffdf6;
+  box-shadow:
+    inset 0 -5px #e19a28,
+    0 4px 12px #22425122;
+  color: #443019;
+  font-size: 21px;
+  font-weight: 1000;
+}
+.start-game small {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+.home-links button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 900;
+  font-size: 16px;
+  text-align: left;
+}
+.home-links button + button {
+  border-top: 1px solid #dfe6de;
+}
+.home-links button > *:last-child {
+  margin-left: auto;
+  color: #457778;
+  width: auto;
+}
+.home-links button svg:first-child {
+  color: #007a67;
+}
+.home-actions footer {
+  text-align: center;
+  color: #567380;
+  font-size: 12px;
+  margin: 12px 0 2px;
+}
+.zoom-tools {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ocean);
+  color: white;
+  pointer-events: auto;
+  box-shadow: 0 2px 6px #14344866;
+  z-index: 20;
+}
+.zoom-tools button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.zoom-tools button + button {
+  border-top: 1px solid #ffffff40;
+}
+.lesson {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.step-0 {
+  pointer-events: none;
+}
+.spot {
+  position: absolute;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px #ffd263,
+    0 0 0 1100px #031b309e;
+  pointer-events: none;
+}
+.step-0 .spot {
+  box-shadow:
+    0 0 0 3px #ffd263,
+    0 0 0 1100px #031b3030;
+}
+.coach {
+  pointer-events: auto;
+  position: absolute;
+  inset: auto 12px max(106px, env(safe-area-inset-bottom));
+  padding: 16px;
+  box-shadow: 0 6px 24px #02203655;
+  animation: slideUp 0.22s ease-out;
+  max-height: 62%;
+  overflow: auto;
+}
+.step-4 .coach {
+  bottom: auto;
+  top: max(12px, env(safe-area-inset-top));
+}
+.coach h2 {
+  font-size: 20px;
+  margin-top: 3px;
+}
+.coach p {
+  line-height: 1.45;
+}
+.still .city * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-height: 700px) {
+  .home-links button {
+    min-height: 46px;
+  }
+  .home-actions footer {
+    margin-top: 5px;
+  }
+  .coast h1 {
+    font-size: 51px;
+  }
+  .coach {
+    bottom: 84px;
+  }
+}
+
+.home-key {
+  width: 38px;
+  min-height: 44px;
+  color: #e3f6f7;
+  display: grid;
+  place-items: center;
+}
+.guiding :is(.city-nav, .city-hud, .map-tools, .city-nav button, .city-hud button, .map-tools button) {
+  pointer-events: none;
+}
+
+.city-hud .era {
+  max-width: 28%;
+}
+@media (max-width: 365px) {
+  .hud-main {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .home-key {
+    width: 29px;
+  }
+  .era span {
+    font-size: 13px;
+  }
+  .funds strong {
+    font-size: 18px;
+  }
+}

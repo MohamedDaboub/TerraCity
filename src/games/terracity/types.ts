@@ -14,6 +14,7 @@ export type BuildingId =
   | 'port'
   | 'hospital'
   | 'research'
+  | 'culture' | 'stadium' | 'park' | 'resort'
   | 'cityhall';
 
 export type BuildingCategory =
@@ -21,6 +22,7 @@ export type BuildingCategory =
   | 'city'
   | 'transport'
   | 'state'
+  | 'leisure'
   | 'energy_tech';
 
 export type BuyMode = 'x1' | 'x10' | 'max';
@@ -30,7 +32,7 @@ export type BoostMultiplierValue = 1 | 2 | 5 | 10 | 20;
 export type BoosterTokenId = 'x2_1h' | 'x5_30m' | 'x10_15m' | 'x20_5m';
 
 /** 6 Paliers visuels 3D : 0 (vide), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100+ Méga-structure) */
-export type VisualTier = 0 | 1 | 2 | 3 | 4 | 5;
+export type VisualTier = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type EraId = 1 | 2 | 3 | 4;
 
@@ -318,6 +320,11 @@ export interface MapProgressSnapshot {
 }
 
 export interface CitySaveData {
+  missions?:import('./engine/missionsEngine').Missions;
+  hasCompletedTutorial?: boolean;
+  tutorialRewardClaimed?:boolean;
+  isVip?: boolean;
+  pendingOffline?: OfflineReport | null;
   version: number;
   activeMapId: MapId;
   unlockedMapIds: MapId[];

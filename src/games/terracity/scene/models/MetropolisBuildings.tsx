@@ -1,6 +1,7 @@
+import { Landmark } from './CityCraft';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { BuildingId, VisualTier } from '../../types';
 import {
   getConcretePBR,
@@ -27,30 +28,6 @@ function RooftopHvac({ position }: { position: [number, number, number] }) {
   );
 }
 
-function EmptyPlot({ accentHex, w, d }: { accentHex: string; w: number; d: number }) {
-  const concrete = useMemo(() => getConcretePBR(2, 2), []);
-  return (
-    <group>
-      <mesh position={[0, 0.1, 0]} receiveShadow>
-        <boxGeometry args={[w, 0.2, d]} />
-        <meshStandardMaterial color="#B5A996" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 0.22, 0]} receiveShadow>
-        <boxGeometry args={[w - 1.4, 0.04, d - 1.4]} />
-        <meshStandardMaterial map={concrete.map} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 1.3, d * 0.28]} castShadow>
-        <boxGeometry args={[2.2, 1.2, 0.2]} />
-        <meshStandardMaterial color="#F8FAFC" roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 1.75, d * 0.29]}>
-        <boxGeometry args={[2.1, 0.26, 0.1]} />
-        <meshStandardMaterial color={accentHex} />
-      </mesh>
-    </group>
-  );
-}
-
 function ConcreteBase({ w, d }: { w: number; d: number }) {
   const concrete = useMemo(() => getConcretePBR(3, 2), []);
   return (
@@ -62,7 +39,15 @@ function ConcreteBase({ w, d }: { w: number; d: number }) {
 }
 
 /** 1. Barrage Hydroélectrique arqué (toujours présent en gorge nord, gagne turbines & pylônes) */
-function HydroDamModel({ tier }: { tier: Exclude<VisualTier, 0> }) {
+function HydroDamModel({ tier }: { tier: VisualTier }) {
+  const sheets = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    sheets.current?.children.forEach((g, i) => {
+      const t = (clock.elapsedTime * 1.1 + i * 0.233) % 1;
+      g.position.setY(6.2 - 6.7 * t * t);
+      g.position.setZ(2.4 + 3.4 * t * t);
+    });
+  });
   const concrete = useMemo(() => getConcretePBR(4, 2), []);
   return (
     <group>
@@ -80,27 +65,95 @@ function HydroDamModel({ tier }: { tier: Exclude<VisualTier, 0> }) {
       {[-9, -3.5, 3.5, 9].map((x) => (
         <mesh key={x} position={[x, 3.2, 2.4]} rotation={[-0.22, 0, 0]} castShadow>
           <boxGeometry args={[1.6, 7.6, 2.2]} />
-          <meshStandardMaterial color="#9CA3AF" roughness={0.88} />
+          <meshStandardMaterial color="#cfac85" roughness={0.88} />
         </mesh>
       ))}
-      {/* Usine électrique en pied de barrage */}
-      <mesh position={[0, 1.4, 3.8]} castShadow receiveShadow>
-        <boxGeometry args={[13.5, 2.8, 3.4]} />
-        <meshStandardMaterial color="#CBD5E1" metalness={0.35} roughness={0.45} />
-      </mesh>
-      {/* Pylônes haute tension */}
-      {[-12, 12].map((x) => (
-        <group key={x} position={[x, 8.2, 0]}>
-          <mesh position={[0, 3.2, 0]} castShadow>
-            <cylinderGeometry args={[0.18, 0.5, 6.4, 4]} />
-            <meshStandardMaterial color="#64748B" metalness={0.72} roughness={0.35} />
+      {/* Les vannes restent alimentées avant l’équipement de la centrale. */}
+      {[-5.7, -1.7, 1.7, 5.7].map((x) => (
+        <group key={x}>
+          <mesh position={[x, 2.85, 4]} rotation={[-0.47, 0, 0]}>
+            <boxGeometry args={[2.25, 7.8, 0.58]} />
+            <meshStandardMaterial color="#51c5dd" roughness={0.15} />
           </mesh>
-          <mesh position={[0, 5.2, 0]}>
-            <boxGeometry args={[3.8, 0.25, 0.25]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.75} />
+          <mesh position={[x, -0.4, 6]} scale={[1.62, 0.35, 1.3]}>
+            <icosahedronGeometry args={[1, 1]} />
+            <meshStandardMaterial color="#cefbfe" />
           </mesh>
         </group>
       ))}
+      <group ref={sheets}>
+        {[-5.7, -1.7, 1.7, 5.7].flatMap((x) =>
+          [0, 1, 2].map((j) => (
+            <mesh key={x + ',' + j} position={[x, 0, 0]} rotation={[-0.47, 0, 0]}>
+              <boxGeometry args={[2, 0.45, 0.52]} />
+              <meshBasicMaterial color="#ddfcff" transparent opacity={0.75} />
+            </mesh>
+          ))
+        )}
+      </group>
+      {Array.from({ length: tier }, (_, i) => (
+        <group key={i} position={[(i % 2 === 0 ? 1 : -1) * 10.4, 1.5, 4.2 + Math.floor(i / 2) * 3]}>
+          <mesh castShadow>
+            <boxGeometry args={[5, 3.8, 3]} />
+            <meshStandardMaterial color="#dee5ec" />
+          </mesh>
+          <mesh position={[0, 2, 0]}>
+            <cylinderGeometry args={[1.25, 1.25, 0.85, 16]} />
+            <meshStandardMaterial color="#276b96" />
+          </mesh>
+          <mesh position={[0, 2.5, 0]}>
+            <cylinderGeometry args={[0.68, 0.7, 0.25, 12]} />
+            <meshStandardMaterial color="#c7e7e9" />
+          </mesh>
+        </group>
+      ))}
+      {tier > 0 && (
+        <>
+          {[-1, 1].map((side) => (
+            <group key={side}>
+              <mesh position={[side * 42, 6, 6]}>
+                <cylinderGeometry args={[0.23, 0.7, 12, 4]} />
+                <meshStandardMaterial color="#99aab9" />
+              </mesh>
+              <mesh position={[side * 42, 11.8, 6]}>
+                <boxGeometry args={[4, 0.25, 0.3]} />
+                <meshStandardMaterial color="#8295ad" />
+              </mesh>
+              {[-1.4, 1.4].map((dx) => (
+                <mesh key={dx}>
+                  <tubeGeometry
+                    args={[
+                      new THREE.QuadraticBezierCurve3(
+                        new THREE.Vector3(side * 12 + dx, 13.4, 0),
+                        new THREE.Vector3(side * 27 + dx, 8.5, 3),
+                        new THREE.Vector3(side * 42 + dx, 11.8, 6)
+                      ),
+                      16,
+                      0.065,
+                      4,
+                      false,
+                    ]}
+                  />
+                  <meshStandardMaterial color="#30394c" />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          {/* Pylônes haute tension */}
+          {[-12, 12].map((x) => (
+            <group key={x} position={[x, 8.2, 0]}>
+              <mesh position={[0, 3.2, 0]} castShadow>
+                <cylinderGeometry args={[0.18, 0.5, 6.4, 4]} />
+                <meshStandardMaterial color="#64748B" metalness={0.72} roughness={0.35} />
+              </mesh>
+              <mesh position={[0, 5.2, 0]}>
+                <boxGeometry args={[3.8, 0.25, 0.25]} />
+                <meshStandardMaterial color="#94A3B8" metalness={0.75} />
+              </mesh>
+            </group>
+          ))}
+        </>
+      )}
       {tier >= 3 && (
         <mesh position={[0, 8.5, 1.8]}>
           <boxGeometry args={[28, 0.3, 0.3]} />
@@ -113,7 +166,7 @@ function HydroDamModel({ tier }: { tier: Exclude<VisualTier, 0> }) {
 
 /** 2. Parc Éolien Offshore en mer */
 function OffshoreWindFarm({ tier }: { tier: Exclude<VisualTier, 0> }) {
-  const count = Math.min(7, tier + 2);
+  const count = tier + 2;
   const rotorsRef = useRef<(THREE.Group | null)[]>([]);
 
   useFrame((_, delta) => {
@@ -129,7 +182,8 @@ function OffshoreWindFarm({ tier }: { tier: Exclude<VisualTier, 0> }) {
     [-8, 5],
     [0, 5],
     [8, 5],
-    [16, 0],
+    [-16, -4],
+    [-16, 5],
   ].slice(0, count) as [number, number][];
 
   return (
@@ -153,10 +207,15 @@ function OffshoreWindFarm({ tier }: { tier: Exclude<VisualTier, 0> }) {
             <cylinderGeometry args={[0.26, 0.52, 12.6, 10]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.3} />
           </mesh>
-          <group position={[0, 13.8, 0.5]} ref={(el) => { rotorsRef.current[i] = el; }}>
+          <group
+            position={[0, 13.8, 0.5]}
+            ref={(el) => {
+              rotorsRef.current[i] = el;
+            }}
+          >
             {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a, idx) => (
-              <mesh key={idx} rotation={[0, 0, a]}>
-                <boxGeometry args={[0.38, 5.2, 0.14]} />
+              <mesh key={idx} position={[-Math.sin(a) * 1.8, Math.cos(a) * 1.8, 0]} rotation={[0, 0, a]}>
+                <boxGeometry args={[0.38, 3.6, 0.14]} />
                 <meshStandardMaterial color="#FFFFFF" roughness={0.28} />
               </mesh>
             ))}
@@ -173,29 +232,40 @@ function GrandAirportModel({ tier, eraEmissive }: { tier: Exclude<VisualTier, 0>
   const glass = useMemo(() => getGlassFacadePBR('#325372', 0.35 + eraEmissive * 0.25), [eraEmissive]);
   const radarRef = useRef<THREE.Mesh>(null);
   const jetRef = useRef<THREE.Group>(null);
+  const flight = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3(
+        [
+          [-18, 1, 8.2],
+          [-8, 1, 8.2],
+          [5, 1, 8.2],
+          [18, 4, 8.2],
+          [46, 29, 6],
+          [82, 43, 0],
+          [128, 48, 20],
+          [134, 46, 66],
+          [74, 39, 78],
+          [3, 32, 63],
+          [-22, 18, 37],
+          [-26, 4, 11],
+          [-22, 1.15, 8.2],
+        ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+        true
+      ),
+    []
+  );
 
   useFrame((state, delta) => {
     if (radarRef.current) radarRef.current.rotation.y += delta * 2.1;
     // Cycle réaliste : roulage/accélération piste → décollage montant → virage baie → atterrissage
     if (jetRef.current) {
-      const cycle = (state.clock.elapsedTime * 0.16) % 1;
-      if (cycle < 0.25) {
-        const p = cycle / 0.25;
-        jetRef.current.position.set(-18 + p * 36, 0.75 + Math.pow(Math.max(0, p - 0.65) / 0.35, 2) * 8, 8.2);
-        jetRef.current.rotation.set(0, Math.PI / 2, Math.max(0, p - 0.65) * 0.4);
-      } else if (cycle < 0.78) {
-        const p = (cycle - 0.25) / 0.53;
-        const angle = p * Math.PI * 1.4;
-        const x = 18 + Math.sin(angle) * 58;
-        const z = 8 + (1 - Math.cos(angle)) * 34;
-        const y = 8.75 + Math.sin(p * Math.PI) * 20;
-        jetRef.current.position.set(x, y, z);
-        jetRef.current.rotation.set(0, Math.PI / 2 - angle, -0.2);
-      } else {
-        const p = (cycle - 0.78) / 0.22;
-        jetRef.current.position.set(-48 + p * 30, 8.5 * (1 - p) + 0.75, 8.2);
-        jetRef.current.rotation.set(0, Math.PI / 2, -0.06 * (1 - p));
-      }
+      const u = (state.clock.elapsedTime / 34) % 1;
+      const plane = jetRef.current;
+      plane.position.copy(flight.getPointAt(u));
+      plane.lookAt(flight.getPointAt((u + 0.002) % 1));
+      const tangent = flight.getTangentAt(u);
+      const next = flight.getTangentAt((u + 0.012) % 1);
+      plane.rotateZ(THREE.MathUtils.clamp(tangent.cross(next).y * -1.6, -0.38, 0.38));
     }
   });
 
@@ -226,7 +296,12 @@ function GrandAirportModel({ tier, eraEmissive }: { tier: Exclude<VisualTier, 0>
       <group position={[-2, 0.25, -2.0]}>
         <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
           <boxGeometry args={[18, 4.2, 5.4]} />
-          <meshStandardMaterial map={glass.map} roughnessMap={glass.roughnessMap} metalness={0.62} roughness={0.22} />
+          <meshStandardMaterial
+            map={glass.map}
+            roughnessMap={glass.roughnessMap}
+            metalness={0.62}
+            roughness={0.22}
+          />
         </mesh>
         <mesh position={[0, 4.5, 0]} castShadow>
           <boxGeometry args={[19.4, 0.55, 6.6]} />
@@ -265,7 +340,13 @@ function GrandAirportModel({ tier, eraEmissive }: { tier: Exclude<VisualTier, 0>
         </mesh>
         <mesh position={[0, 10.9 + tier * 1.6, 0]} castShadow>
           <cylinderGeometry args={[1.9, 1.3, 1.6, 14]} />
-          <meshStandardMaterial color="#38BDF8" metalness={0.72} roughness={0.14} emissive="#0284C7" emissiveIntensity={0.35} />
+          <meshStandardMaterial
+            color="#38BDF8"
+            metalness={0.72}
+            roughness={0.14}
+            emissive="#0284C7"
+            emissiveIntensity={0.35}
+          />
         </mesh>
         <mesh ref={radarRef} position={[0, 12.1 + tier * 1.6, 0]}>
           <boxGeometry args={[2.5, 0.3, 0.36]} />
@@ -320,10 +401,7 @@ function UrbanCluster({
     [id, eraEmissive]
   );
   const stone = useMemo(
-    () =>
-      getResidentialFacadePBR(
-        id === 'hospital' ? '#F5F7FA' : id === 'cityhall' ? '#EFE8D8' : '#E3DDD2'
-      ),
+    () => getResidentialFacadePBR(id === 'hospital' ? '#F5F7FA' : id === 'cityhall' ? '#EFE8D8' : '#E3DDD2'),
     [id]
   );
   const radarRef = useRef<THREE.Group>(null);
@@ -334,12 +412,20 @@ function UrbanCluster({
     if (craneRef.current) craneRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.4;
   });
 
-  const hBoost = 1 + (tier - 1) * 0.42;
-
   if (id === 'port') {
     return (
       <group>
         <ConcreteBase w={22} d={15} />
+        <mesh position={[0, -0.8, 0]}>
+          <boxGeometry args={[21.9, 1.62, 14.9]} />
+          <meshStandardMaterial color="#868e98" />
+        </mesh>
+        {Array.from({ length: tier }, (_, i) => (
+          <mesh key={i} position={[-8.5 + i * 3.3, 1, -5]} castShadow>
+            <boxGeometry args={[3, 1.5, 2.4]} />
+            <meshStandardMaterial color={['#0093a1', '#b24424', '#e8a43a'][i % 3]} />
+          </mesh>
+        ))}
         <mesh position={[-5.5, 2.5, 1.5]} castShadow receiveShadow>
           <boxGeometry args={[8.4, 4.4, 6.2]} />
           <meshStandardMaterial color="#1E4B6E" metalness={0.42} roughness={0.5} />
@@ -358,14 +444,30 @@ function UrbanCluster({
         ))}
         {/* Grues portiques jaunes */}
         {[-1, 5.5].slice(0, tier >= 2 ? 2 : 1).map((gx, i) => (
-          <group key={gx} position={[gx, 0.25, -4.5]} ref={i === 0 ? craneRef : undefined}>
+          <group key={gx} position={[gx, 0.25, 5.6]} ref={i === 0 ? craneRef : undefined}>
+            <mesh position={[0, 10.8, 0]}>
+              <boxGeometry args={[0.55, 3, 0.6]} />
+              <meshStandardMaterial color="#ff9f10" />
+            </mesh>
+            <mesh position={[0, 10.9, 4]} rotation={[Math.atan2(-8, 2.7), 0, 0]}>
+              <boxGeometry args={[0.12, 8.48, 0.12]} />
+              <meshStandardMaterial color="#314152" />
+            </mesh>
+            <mesh position={[0, 7.44, 7.72]}>
+              <boxGeometry args={[0.1, 3.54, 0.1]} />
+              <meshStandardMaterial color="#243644" />
+            </mesh>
+            <mesh position={[0, 5.08, 7.72]} castShadow>
+              <boxGeometry args={[3, 1.35, 1.4]} />
+              <meshStandardMaterial color="#0b9da7" />
+            </mesh>
             <mesh position={[0, 4.8, 0]} castShadow>
               <boxGeometry args={[0.9, 9.6, 0.9]} />
-              <meshStandardMaterial color="#D97706" metalness={0.52} roughness={0.38} />
+              <meshStandardMaterial color="#fc9014" metalness={0.21} roughness={0.38} />
             </mesh>
-            <mesh position={[0, 9.4, -3.6]} castShadow>
+            <mesh position={[0, 9.4, 3.6]} castShadow>
               <boxGeometry args={[0.8, 0.8, 10.6]} />
-              <meshStandardMaterial color="#EAB308" metalness={0.52} roughness={0.35} />
+              <meshStandardMaterial color="#ffbe13" metalness={0.22} roughness={0.35} />
             </mesh>
           </group>
         ))}
@@ -376,25 +478,48 @@ function UrbanCluster({
   if (id === 'station') {
     return (
       <group>
-        <ConcreteBase w={22} d={10} />
+        {[-1, 1].map((side) => (
+          <group key={side} position={[2.8, 0, side * 3.35]}>
+            <mesh position={[0, 0.3, 0]}>
+              <boxGeometry args={[16.5, 0.6, 3.2]} />
+              <meshStandardMaterial color="#b4c6cd" />
+            </mesh>
+            <mesh position={[0, 0.62, -side * 1.44]}>
+              <boxGeometry args={[16.5, 0.06, 0.2]} />
+              <meshStandardMaterial color="#ffca4c" />
+            </mesh>
+            {[-7, -3.5, 0, 3.5, 7].map((x) => (
+              <mesh key={x} position={[x, 1.7, 0]}>
+                <boxGeometry args={[0.25, 2.8, 0.25]} />
+                <meshStandardMaterial color="#325369" />
+              </mesh>
+            ))}
+          </group>
+        ))}
         {/* Grande verrière couvrant les 2 voies ferrées */}
-        <mesh position={[0, 2.8, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[3.6, 3.6, 17.5, 16, 1, false, 0, Math.PI]} />
+        <mesh position={[1, 2.8, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[3.6, 3.6, 17.5, 16, 1, true, 0, Math.PI]} />
           <meshStandardMaterial
-            color={tier >= 3 ? '#1D4ED8' : '#991B1B'}
+            color={tier >= 3 ? '#108aac' : '#269dbc'}
             metalness={0.52}
             roughness={0.32}
             transparent
-            opacity={0.92}
+            opacity={0.8}
+            side={THREE.DoubleSide}
           />
         </mesh>
         {/* Bâtiment voyageurs sud */}
-        <mesh position={[0, 2.4, 3.6]} castShadow receiveShadow>
+        <mesh position={[0, 2.6, 3.6]} castShadow receiveShadow>
           <boxGeometry args={[14.5, 4.4, 3.0]} />
-          <meshStandardMaterial map={glass.map} roughnessMap={glass.roughnessMap} metalness={0.55} roughness={0.28} />
+          <meshStandardMaterial
+            map={glass.map}
+            roughnessMap={glass.roughnessMap}
+            metalness={0.55}
+            roughness={0.28}
+          />
         </mesh>
         {/* Tour horloge */}
-        <mesh position={[7.8, 5.2, 3.4]} castShadow>
+        <mesh position={[7.8, 5.2 + tier * 0.4, 3.4]} castShadow>
           <boxGeometry args={[2.2, 9.6 + tier * 0.8, 2.2]} />
           <meshStandardMaterial color="#E2E8F0" roughness={0.48} />
         </mesh>
@@ -410,6 +535,24 @@ function UrbanCluster({
           <boxGeometry args={[8.5, 5.2, 6.2]} />
           <meshStandardMaterial color="#3F4B5C" roughness={0.58} metalness={0.3} />
         </mesh>
+        {[-8, 8].map((x) => (
+          <mesh key={x} position={[x, 1, 0]} castShadow>
+            <boxGeometry args={[0.5, 2, 11.5]} />
+            <meshStandardMaterial color="#697e83" />
+          </mesh>
+        ))}
+        {Array.from({ length: tier }, (_, i) => (
+          <mesh key={i} position={[-7 + i * 2.7, 1.3, -5.6]}>
+            <boxGeometry args={[1.35, 3.3, 1.3]} />
+            <meshStandardMaterial color="#454f57" />
+          </mesh>
+        ))}
+        {[-1, 0, 1].map((i) => (
+          <mesh key={i} position={[4.6 + i * 0.76, 0.31, 1.8]}>
+            <boxGeometry args={[i === 0 ? 1.55 : 0.36, 0.04, i === 0 ? 0.34 : 2.6]} />
+            <meshBasicMaterial color="#fff4af" />
+          </mesh>
+        ))}
         {/* Enceinte */}
         <mesh position={[0, 0.9, -5.6]} castShadow>
           <boxGeometry args={[16.2, 1.5, 0.5]} />
@@ -453,24 +596,32 @@ function UrbanCluster({
     return (
       <group>
         <ConcreteBase w={17} d={11.5} />
-        <mesh position={[-1.5, 3.0 * Math.min(1.8, hBoost), -0.4]} castShadow receiveShadow>
-          <boxGeometry args={[10.5, 5.6 * Math.min(1.8, hBoost), 5.6]} />
+        <mesh position={[-1.5, 3.0 * (1 + 0.21 * (tier - 1)), -0.4]} castShadow receiveShadow>
+          <boxGeometry args={[10.5, 5.6 * (1 + 0.21 * (tier - 1)), 5.6]} />
           <meshStandardMaterial map={stone.map} roughness={0.52} />
         </mesh>
-        <mesh position={[-1.5, 5.8 * Math.min(1.8, hBoost), -0.4]}>
+        <mesh position={[-1.5, 5.8 * (1 + 0.21 * (tier - 1)), -0.4]}>
           <boxGeometry args={[10.8, 0.5, 5.9]} />
-          <meshStandardMaterial color="#F43F5E" roughness={0.42} />
+          <meshStandardMaterial color="#079391" roughness={0.42} />
+        </mesh>
+        <mesh position={[5, 2 + tier * 0.35, 0]} castShadow>
+          <boxGeometry args={[3.7, 3.8 + tier * 0.7, 8]} />
+          <meshStandardMaterial map={glass.map} color="#cce9f3" />
+        </mesh>
+        <mesh position={[-2, 1.8, 4]} castShadow>
+          <boxGeometry args={[5, 0.28, 2.6]} />
+          <meshStandardMaterial color="#f0fafb" />
         </mesh>
         {/* Croix médicale */}
-        <mesh position={[-1.5, 3.4 * Math.min(1.8, hBoost), 2.48]}>
+        <mesh position={[-1.5, 3.4 * (1 + 0.21 * (tier - 1)), 2.48]}>
           <boxGeometry args={[1.6, 0.5, 0.1]} />
           <meshStandardMaterial color="#F43F5E" emissive="#F43F5E" emissiveIntensity={0.6} />
         </mesh>
-        <mesh position={[-1.5, 3.4 * Math.min(1.8, hBoost), 2.48]}>
+        <mesh position={[-1.5, 3.4 * (1 + 0.21 * (tier - 1)), 2.48]}>
           <boxGeometry args={[0.5, 1.6, 0.1]} />
           <meshStandardMaterial color="#F43F5E" emissive="#F43F5E" emissiveIntensity={0.6} />
         </mesh>
-        <RooftopHvac position={[2.2, 6.2 * Math.min(1.8, hBoost), -0.4]} />
+        <RooftopHvac position={[2.2, 6.2 * (1 + 0.21 * (tier - 1)), -0.4]} />
       </group>
     );
   }
@@ -489,9 +640,35 @@ function UrbanCluster({
             <meshStandardMaterial color="#FFFFFF" roughness={0.45} />
           </mesh>
         ))}
+        <mesh position={[0, 6.12, 0]}>
+          <boxGeometry args={[13.6, 0.55, 8]} />
+          <meshStandardMaterial color="#fff5df" />
+        </mesh>
+        <mesh position={[0, 6.9 + (tier - 1) * 0.35, -0.4]}>
+          <cylinderGeometry args={[2.83, 3, 1.5 + (tier - 1) * 0.7, 24]} />
+          <meshStandardMaterial color="#e2d5b9" />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 6.6, 0, -0.8]}>
+            <mesh position={[0, 2.4, 0]} castShadow>
+              <boxGeometry args={[3, 4.5, 7.4]} />
+              <meshStandardMaterial map={stone.map} />
+            </mesh>
+            <mesh position={[0, 4.75, 0]}>
+              <boxGeometry args={[3.4, 0.36, 7.8]} />
+              <meshStandardMaterial color="#fff4e0" />
+            </mesh>
+          </group>
+        ))}
+        {[0, 1, 2].map((n) => (
+          <mesh key={n} position={[0, 0.3 + n * 0.22, 4.85 - n * 0.46]}>
+            <boxGeometry args={[10, 0.3, 1.2]} />
+            <meshStandardMaterial color="#f0e2c6" />
+          </mesh>
+        ))}
         <mesh position={[0, 7.6 + (tier - 1) * 0.7, -0.4]} castShadow>
           <sphereGeometry args={[2.8, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={tier >= 3 ? '#D4AF37' : '#3E7C82'} metalness={0.78} roughness={0.22} />
+          <meshStandardMaterial color="#ffad13" metalness={0.26} roughness={0.22} />
         </mesh>
       </group>
     );
@@ -501,13 +678,30 @@ function UrbanCluster({
     return (
       <group>
         <ConcreteBase w={16.5} d={11.5} />
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 6.3, 0, 0]}>
+            <mesh position={[0, 1.75 + tier * 0.45, 0]} castShadow>
+              <boxGeometry args={[2.8, 3.2 + tier * 0.9, 9]} />
+              <meshStandardMaterial map={stone.map} />
+            </mesh>
+            <mesh position={[0, 3.4 + tier * 0.9, 0]}>
+              <boxGeometry args={[3, 0.35, 9.3]} />
+              <meshStandardMaterial color="#42658e" />
+            </mesh>
+          </group>
+        ))}
         <mesh position={[0, 2.6, 0]} castShadow receiveShadow>
           <boxGeometry args={[11.8, 4.8, 6.2]} />
-          <meshStandardMaterial map={glass.map} roughnessMap={glass.roughnessMap} metalness={0.58} roughness={0.25} />
+          <meshStandardMaterial
+            map={glass.map}
+            roughnessMap={glass.roughnessMap}
+            metalness={0.58}
+            roughness={0.25}
+          />
         </mesh>
         <mesh position={[0, 5.6, 0]} castShadow>
           <sphereGeometry args={[2.8, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#E2E8F0" metalness={0.7} roughness={0.2} />
+          <meshStandardMaterial color="#62c9ee" metalness={0.27} roughness={0.2} />
         </mesh>
         {tier >= 4 && (
           <mesh position={[0, 9.2, 0]} rotation={[Math.PI / 3, 0, 0]}>
@@ -519,73 +713,32 @@ function UrbanCluster({
     );
   }
 
-  // Residential, Commercial & Business (Ville en Face !) — skyline évolutive sur 6 paliers
-  const isBusiness = id === 'business';
-  const mainH = (isBusiness ? 14 : id === 'commercial' ? 8.5 : 6.0) * hBoost;
-  const wingH = mainH * 0.7;
-  const useGlass = isBusiness || id === 'commercial' || tier >= 3;
-
-  return (
-    <group>
-      <ConcreteBase w={isBusiness ? 26 : 16.5} d={isBusiness ? 14 : 11.5} />
-      <mesh position={[isBusiness ? -4.5 : -2.6, mainH / 2 + 0.2, -0.4]} castShadow receiveShadow>
-        <boxGeometry args={[isBusiness ? 6.4 : 5.4, mainH, isBusiness ? 5.8 : 4.8]} />
-        <meshStandardMaterial
-          map={useGlass ? glass.map : stone.map}
-          roughnessMap={useGlass ? glass.roughnessMap : stone.roughnessMap}
-          metalness={useGlass ? 0.68 : 0.15}
-          roughness={useGlass ? 0.22 : 0.74}
-        />
-      </mesh>
-      <mesh position={[isBusiness ? 3.5 : 3.2, wingH / 2 + 0.2, 0.6]} castShadow receiveShadow>
-        <boxGeometry args={[isBusiness ? 5.8 : 4.6, wingH, isBusiness ? 5.0 : 4.4]} />
-        <meshStandardMaterial
-          map={useGlass ? glass.map : stone.map}
-          roughnessMap={useGlass ? glass.roughnessMap : stone.roughnessMap}
-          metalness={useGlass ? 0.62 : 0.12}
-          roughness={useGlass ? 0.25 : 0.76}
-        />
-      </mesh>
-      {tier >= 2 && isBusiness && (
-        <mesh position={[9.6, mainH * 0.42 + 0.2, -0.8]} castShadow>
-          <boxGeometry args={[4.6, mainH * 0.84, 4.4]} />
-          <meshStandardMaterial map={glass.map} roughnessMap={glass.roughnessMap} metalness={0.72} roughness={0.18} />
-        </mesh>
-      )}
-      {tier >= 5 && (
-        <mesh position={[isBusiness ? -4.5 : -2.6, mainH + 3.4, -0.4]} castShadow>
-          <cylinderGeometry args={[0.12, 0.28, 6.2, 8]} />
-          <meshStandardMaterial color="#F8FAFC" metalness={0.8} roughness={0.2} emissive="#38BDF8" emissiveIntensity={0.8} />
-        </mesh>
-      )}
-      <RooftopHvac position={[isBusiness ? -4.5 : -2.6, mainH + 0.5, -0.4]} />
-    </group>
-  );
+  return null;
 }
 
 export function MetropolisBuilding({
   id,
   level,
   tier,
-  accentHex,
   eraEmissive,
   defenseBonusActive,
 }: MetropolisBuildingProps) {
-  if (tier === 0) {
-    const w = id === 'airport' ? 40 : id === 'business' ? 24 : id === 'energy' ? 18 : 15;
-    const d = id === 'airport' ? 20 : id === 'port' ? 12 : 10;
-    return <EmptyPlot accentHex={accentHex} w={w} d={d} />;
-  }
-
-  switch (id) {
-    case 'dam':
-      return <HydroDamModel tier={tier} />;
-    case 'energy':
-      return <OffshoreWindFarm tier={tier} />;
-    case 'airport':
-      return <GrandAirportModel tier={tier} eraEmissive={eraEmissive} />;
-    default:
-      return (
+  if (!tier) return <Landmark id={id} tier={tier} />;
+  if (id === 'dam')
+    return (
+      <group>
+        <HydroDamModel tier={tier} />
+        <Landmark id={id} tier={tier} />
+      </group>
+    );
+  return (
+    <group>
+      <Landmark id={id} tier={tier} />
+      {id === 'energy' ? (
+        <OffshoreWindFarm tier={tier} />
+      ) : id === 'airport' ? (
+        <GrandAirportModel tier={tier} eraEmissive={eraEmissive} />
+      ) : !['residential', 'commercial', 'business','park','resort','stadium','culture'].includes(id) ? (
         <UrbanCluster
           id={id}
           level={level}
@@ -593,6 +746,7 @@ export function MetropolisBuilding({
           eraEmissive={eraEmissive}
           defenseBonusActive={defenseBonusActive}
         />
-      );
-  }
+      ) : null}
+    </group>
+  );
 }

@@ -1,5 +1,7 @@
+import { tr } from '@/i18n';
+import { readSignedStorage, writeSignedStorage } from './security/antiCheat';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist, type StorageValue } from 'zustand/middleware';
 import type { WalletTransaction } from './types';
 
 export const HUB_WALLET_STORAGE_KEY = 'terracite_hub_wallet_v1';
@@ -35,7 +37,7 @@ export const useWalletStore = create<WalletState>()(
         {
           id: 'welcome-bonus',
           delta: 25,
-          reason: 'Cadeau de bienvenue du Hub',
+          reason: tr("Cadeau de bienvenue du Hub"),
           timestamp: Date.now(),
         },
       ],
@@ -80,7 +82,7 @@ export const useWalletStore = create<WalletState>()(
             {
               id: 'welcome-bonus',
               delta: 25,
-              reason: 'Réinitialisation du portefeuille',
+              reason: tr("Réinitialisation du portefeuille"),
               timestamp: Date.now(),
             },
           ],
@@ -88,7 +90,32 @@ export const useWalletStore = create<WalletState>()(
     }),
     {
       name: HUB_WALLET_STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      partialize: ({ coins, transactions, lifetimeEarned }) => ({ coins, transactions, lifetimeEarned }),
+      storage: {
+        getItem(name) {
+          type Snapshot = StorageValue<Pick<WalletState, 'coins' | 'transactions' | 'lifetimeEarned'>>;
+          const backup = name + '_backup';
+          const signed = readSignedStorage<Snapshot>(name, backup);
+          if (signed.payload) return signed.payload;
+          try {
+            // Le portefeuille v1 était un objet Zustand sans enveloppe.
+            if (localStorage.getItem(name + '_integrity')) return null;
+            const old = JSON.parse(localStorage.getItem(name) ?? 'null') as Snapshot | null;
+            if (!old || old.version !== 1) return null;
+            const { coins, lifetimeEarned, transactions } = old.state;
+            if (!Number.isSafeInteger(coins) || coins < 0 || !Number.isSafeInteger(lifetimeEarned)
+                || lifetimeEarned < coins || !Array.isArray(transactions)) return null;
+            const snapshot = { state: { coins, lifetimeEarned, transactions }, version: 1 };
+            writeSignedStorage(name, backup, 1, snapshot);
+            return snapshot;
+          } catch { return null; }
+        },
+        setItem: (key, value) => writeSignedStorage(key, key + '_backup', 1, value),
+        removeItem(key) {
+          localStorage.removeItem(key);
+          localStorage.removeItem(key + '_backup');
+        },
+      },
       version: 1,
     }
   )

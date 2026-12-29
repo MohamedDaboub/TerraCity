@@ -1,3 +1,7 @@
+import {landmarkHeight} from './DistrictClusterRenderer';
+import { tr } from '@/i18n';
+import { BuildingThumbnail } from '../ui/components/BuildingThumbnail';
+import { useCityStore } from '../store/useCityStore';
 import { useEffect, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
@@ -5,14 +9,13 @@ import { Coins, Plus } from 'lucide-react';
 import type * as THREE from 'three';
 import { resolveBuildingModelSpec } from '../assets/modelsManifest';
 import { getVisualTier } from '../engine/formulas';
-import type { BuildingCycleState, BuildingDefinition, BuildingId } from '../types';
+import type { BuildingDefinition, BuildingId } from '../types';
 import { ModelAssetLoader } from './ModelLoader';
 import { MetropolisBuilding } from './models/MetropolisBuildings';
 
 interface BuildingMeshProps {
   definition: BuildingDefinition;
   level: number;
-  cycle: BuildingCycleState;
   hasManager: boolean;
   eraEmissive: number;
   isSelected: boolean;
@@ -27,7 +30,6 @@ interface BuildingMeshProps {
 export function BuildingMesh({
   definition,
   level,
-  cycle,
   hasManager,
   eraEmissive,
   isSelected,
@@ -79,12 +81,11 @@ export function BuildingMesh({
         scaleXZ = 1 + pop * 0.09;
       }
 
+      if (lastUpgradedAt > 0 && sinceUpgrade >= 0 && sinceUpgrade < 650 && [1,10,25,50,100,200].includes(level)) {
+        scaleY *= 1 - .75 * (1-sinceUpgrade/650)**3;
+      }
       const hoverBoost = hovered ? 1.02 : 1;
-      animGroupRef.current.scale.set(
-        scaleXZ * hoverBoost,
-        scaleY * hoverBoost,
-        scaleXZ * hoverBoost
-      );
+      animGroupRef.current.scale.set(scaleXZ * hoverBoost, scaleY * hoverBoost, scaleXZ * hoverBoost);
     }
 
     if (ringRef.current) {
@@ -95,6 +96,7 @@ export function BuildingMesh({
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
+    if (event.delta > 5) return;
     const target = event.nativeEvent;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
@@ -114,20 +116,21 @@ export function BuildingMesh({
     />
   );
 
-  const markerHeight =
-    tier === 0
-      ? 4.6
-      : definition.id === 'airport'
-        ? 14.5
-        : definition.id === 'dam'
-          ? 12.8
+  const markerHeight = tier && ['culture','park','stadium','resort'].includes(definition.id)?landmarkHeight(definition.id,tier)+1.4:
+    definition.id === 'dam' && tier > 0
+      ? 13
+      : tier === 0
+        ? 3.2
+        : definition.id === 'airport'
+          ? 14.5
           : definition.id === 'business'
             ? 14 + tier * 5.2
             : definition.id === 'energy'
               ? 16.5
               : 8.5 + tier * 2.4;
 
-  const ringRadius = definition.id === 'airport' ? 22 : definition.id === 'dam' ? 16 : definition.id === 'business' ? 15 : 9.2;
+  const ringRadius =
+    definition.id === 'airport' ? 22 : definition.id === 'dam' ? 16 : definition.id === 'business' ? 15 : 9.2;
 
   return (
     <group
@@ -165,43 +168,70 @@ export function BuildingMesh({
         style={{ pointerEvents: 'none', userSelect: 'none' }}
         zIndexRange={[10, 0]}
       >
-        {level === 0 ? (
-          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#FFFDF7] shadow-md">
-            <Plus className="h-3.5 w-3.5 stroke-[2.6]" style={{ color: definition.accentHex }} />
-          </div>
-        ) : cycle.readyToCollect && !hasManager ? (
-          <div className="flex animate-bounce items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-amber-300 to-amber-500 p-1.5 text-slate-950 shadow-[0_4px_12px_rgba(245,158,11,0.55)]">
-            <Coins className="h-3.5 w-3.5" />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-0.5">
-            <div
-              className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow-sm ${
-                isSelected
-                  ? 'border-white bg-white text-slate-900 scale-110'
-                  : 'border-white/80 bg-white/90 text-slate-800'
-              }`}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: definition.accentHex }}
-              />
-              <span className="tabular-nums">N{level}</span>
-            </div>
-            {(cycle.isRunning || hasManager) && (
-              <div className="h-1 w-8 overflow-hidden rounded-full border border-white/60 bg-slate-900/35">
-                <div
-                  className="h-full rounded-full transition-all duration-150"
-                  style={{
-                    width: `${Math.min(100, Math.round(cycle.progress * 100))}%`,
-                    backgroundColor: hasManager ? '#10B981' : definition.accentHex,
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        )}
+        <BuildingMarker
+          definition={definition}
+          level={level}
+          isSelected={isSelected}
+          hasManager={hasManager}
+          onTap={onTap}
+        />
       </Html>
     </group>
+  );
+}
+
+function BuildingMarker({
+  definition,
+  level,
+  isSelected,
+  hasManager,
+  onTap,
+}: Pick<BuildingMeshProps, 'definition' | 'level' | 'isSelected' | 'hasManager' | 'onTap'>) {
+  const cycle = useCityStore((s) => s.cycles[definition.id]);
+  return (
+    <button
+      type="button"
+      aria-label={definition.name}
+      className="pointer-events-auto flex min-h-9 min-w-9 items-center justify-center"
+      onClick={(event) => {
+        event.stopPropagation();
+        onTap(definition.id, 50, 42);
+      }}
+    >
+      {level === 0 ? (
+        <div className="plot-pin">
+          <BuildingThumbnail id={definition.id}/>
+          <Plus aria-hidden />
+        </div>
+      ) : cycle.readyToCollect && !hasManager ? (
+        <div className="flex animate-bounce items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-amber-300 to-amber-500 p-1.5 text-slate-950 shadow-[0_4px_12px_rgba(245,158,11,0.55)]">
+          <Coins className="h-3.5 w-3.5" />
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-0.5">
+          <div
+            className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow-sm ${
+              isSelected
+                ? 'border-white bg-white text-slate-900 scale-110'
+                : 'border-white/80 bg-white/90 text-slate-800'
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: definition.accentHex }} />
+            <span className="tabular-nums">{tr("N")}{level}</span>
+          </div>
+          {(cycle.isRunning || hasManager) && (
+            <div className="h-1 w-8 overflow-hidden rounded-full border border-white/60 bg-slate-900/35">
+              <div
+                className="h-full rounded-full transition-all duration-150"
+                style={{
+                  width: `${Math.min(100, Math.round(cycle.progress * 100))}%`,
+                  backgroundColor: hasManager ? '#10B981' : definition.accentHex,
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </button>
   );
 }

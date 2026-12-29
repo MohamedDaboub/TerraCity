@@ -1,3 +1,7 @@
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+
 const INTEGRITY_SALT = 'TC_HUB_SIG_V5_94F2A1_SECURE';
 
 /**
@@ -11,7 +15,7 @@ export function isDevToolsEnabled(): boolean {
 }
 
 /** Hash FNV-1a double-mix avec sel applicatif pour détecter les altérations manuelles de localStorage. */
-export function computeIntegritySignature(payloadJson: string, savedAt: number): string {
+function legacySignature(payloadJson: string, savedAt: number): string {
   const input = `${INTEGRITY_SALT}|${savedAt}|${payloadJson}|${INTEGRITY_SALT.split('').reverse().join('')}`;
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
@@ -25,6 +29,28 @@ export function computeIntegritySignature(payloadJson: string, savedAt: number):
   return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
 }
 
+// Contrôle d’intégrité local. Une autorité distante reste nécessaire contre un client modifié.
+function keyFor(key: string, create: boolean) {
+  const name = key + '_integrity';
+  let secret = window.localStorage.getItem(name);
+  if (!secret && create) {
+    secret = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+    window.localStorage.setItem(name, secret);
+  }
+  return secret ? hexToBytes(secret) : null;
+}
+
+function computeIntegritySignature(
+  secret: Uint8Array,
+  key: string,
+  version: number,
+  savedAt: number,
+  payload: unknown
+) {
+  const message = JSON.stringify([key, version, savedAt, payload]);
+  return bytesToHex(hmac(sha256, secret, utf8ToBytes(message)));
+}
+
 export interface SignedEnvelope<T> {
   payload: T;
   version: number;
@@ -36,13 +62,13 @@ export interface SignedEnvelope<T> {
 export function writeSignedStorage<T>(key: string, backupKey: string, version: number, payload: T): void {
   try {
     const now = Date.now();
-    const payloadJson = JSON.stringify(payload);
+    const secret = keyFor(key, true)!;
     const envelope: SignedEnvelope<T> = {
       payload,
       version,
       savedAt: now,
       lastRealTimestamp: now,
-      signature: computeIntegritySignature(payloadJson, now),
+      signature: computeIntegritySignature(secret, key, version, now, payload),
     };
     const serialized = JSON.stringify(envelope);
     window.localStorage.setItem(key, serialized);
@@ -59,15 +85,33 @@ export interface SignedLoadResult<T> {
   restoredFromBackup: boolean;
 }
 
-function tryVerifyEnvelope<T>(raw: string | null): { payload: T; lastRealTimestamp: number } | null {
+function tryVerifyEnvelope<T>(
+  key: string,
+  raw: string | null
+): { payload: T; lastRealTimestamp: number } | null {
   if (!raw) return null;
   try {
     const env = JSON.parse(raw) as Partial<SignedEnvelope<T>>;
-    if (!env || env.payload === undefined || typeof env.savedAt !== 'number' || typeof env.signature !== 'string') {
+    if (
+      !env ||
+      env.payload === undefined ||
+      typeof env.savedAt !== 'number' ||
+      typeof env.signature !== 'string'
+    ) {
       return null;
     }
-    const payloadJson = JSON.stringify(env.payload);
-    const expected = computeIntegritySignature(payloadJson, env.savedAt);
+    if (
+      !Number.isSafeInteger(env.savedAt) ||
+      env.savedAt !== env.lastRealTimestamp ||
+      typeof env.version !== 'number'
+    )
+      return null;
+    const secret = keyFor(key, false);
+    // Migration unique des villes v5. Une fois la clé créée, aucune rétrogradation possible.
+    if (!secret && (env.version !== 5 || key !== 'terracite_game_terracity_v5')) return null;
+    const expected = secret
+      ? computeIntegritySignature(secret, key, env.version, env.savedAt, env.payload)
+      : legacySignature(JSON.stringify(env.payload), env.savedAt);
     if (env.signature !== expected) {
       return null;
     }
@@ -88,11 +132,7 @@ function tryVerifyEnvelope<T>(raw: string | null): { payload: T; lastRealTimesta
 export function readSignedStorage<T>(key: string, backupKey: string): SignedLoadResult<T> {
   try {
     const primaryRaw = window.localStorage.getItem(key);
-    if (!primaryRaw) {
-      return { payload: null, lastRealTimestamp: null, tampered: false, restoredFromBackup: false };
-    }
-
-    const verified = tryVerifyEnvelope<T>(primaryRaw);
+    const verified = tryVerifyEnvelope<T>(key, primaryRaw);
     if (verified) {
       return {
         payload: verified.payload,
@@ -104,7 +144,7 @@ export function readSignedStorage<T>(key: string, backupKey: string): SignedLoad
 
     // Sauvegarde principale altérée → tentative de restauration du backup valide
     const backupRaw = window.localStorage.getItem(backupKey);
-    const backupVerified = tryVerifyEnvelope<T>(backupRaw);
+    const backupVerified = tryVerifyEnvelope<T>(key, backupRaw);
     if (backupVerified && backupRaw) {
       window.localStorage.setItem(key, backupRaw);
       return {
@@ -115,12 +155,18 @@ export function readSignedStorage<T>(key: string, backupKey: string): SignedLoad
       };
     }
 
-    return { payload: null, lastRealTimestamp: null, tampered: true, restoredFromBackup: false };
+    return {
+      payload: null,
+      lastRealTimestamp: null,
+      tampered: !!(primaryRaw || backupRaw),
+      restoredFromBackup: false,
+    };
   } catch {
     return { payload: null, lastRealTimestamp: null, tampered: true, restoredFromBackup: false };
   }
 }
 
+export const OFFLINE_LIMIT_SEC = 7200;
 const MAX_PLAUSIBLE_ABSENCE_SEC = 30 * 24 * 3600;
 
 /**
@@ -137,15 +183,15 @@ export function evaluateSafeOfflineSeconds(
   }
   const deltaSec = (nowMs - lastRealTimestamp) / 1000;
   // Horloge reculée (plus de 5s de tolérance NTP)
-  if (deltaSec < -5) {
+  if (!Number.isFinite(deltaSec) || deltaSec < -5) {
     return { safeElapsedSec: 0, clockTampered: true };
   }
   // Saut extrême incohérent (> 30 jours) → plafond strict sécurisé
   if (deltaSec > MAX_PLAUSIBLE_ABSENCE_SEC) {
-    return { safeElapsedSec: Math.min(maxAllowedSec, 3600), clockTampered: true };
+    return { safeElapsedSec: 0, clockTampered: true };
   }
   return {
-    safeElapsedSec: Math.min(maxAllowedSec, Math.max(0, Math.floor(deltaSec))),
+    safeElapsedSec: Math.min(OFFLINE_LIMIT_SEC, maxAllowedSec, Math.max(0, Math.floor(deltaSec))),
     clockTampered: false,
   };
 }
@@ -159,4 +205,10 @@ export function isCooldownReady(nextAvailableAt: number | undefined, nowMs = Dat
 export function getCooldownRemainingSec(nextAvailableAt: number | undefined, nowMs = Date.now()): number {
   if (!nextAvailableAt || !Number.isFinite(nextAvailableAt)) return 0;
   return Math.max(0, Math.ceil((nextAvailableAt - nowMs) / 1000));
+}
+
+// Domaine distinct des clés locales. Ce contrôle portable détecte les modifications
+// manuelles mais ne peut pas authentifier un client hostile sans service distant.
+export function transferSignature(payload: unknown): string {
+  return computeIntegritySignature(utf8ToBytes(INTEGRITY_SALT), 'terracity-transfer', 1, 0, payload);
 }

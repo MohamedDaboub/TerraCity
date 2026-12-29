@@ -37,17 +37,19 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
       return seed / 4294967296;
     };
 
-    const palette = ['#DDD7CC', '#CFD5DC', '#E8E3D9', '#B9C4CF', '#C6C2BA', '#94A3B8'];
-    const roadXs = [-46, -16, 16, 46];
+    const palette = ['#fff4dc', '#f4bc8e', '#fff9e2', '#b6e3df', '#ffdfa8', '#fffbdd'];
+    const roadXs = [-54, -16, 16, 46, 74, 97, 102];
     const roadZs = [-46, -34, -22, 2, 22];
 
-    for (let x = -54; x <= 54; x += 6.2) {
+    for (let x = -48; x <= 98; x += 6.2) {
       for (let z = -52; z <= 18; z += 5.8) {
+        if (z < -28 && x > 14 && x < 42) continue;
+        if ([-49,-44,-21,21,51,69,79].some(row=>Math.abs(row-x)<3.8)) continue;
         // Éviter le fleuve central
         if (Math.abs(x) < 13.8) continue;
         // Éviter les avenues et la voie ferrée
-        if (roadXs.some((rx) => Math.abs(x - rx) < 4.5)) continue;
-        if (roadZs.some((rz) => Math.abs(z - rz) < 4.4)) continue;
+        if (roadXs.some((rx) => Math.abs(x - rx) < 5.6)) continue;
+        if (roadZs.some((rz) => Math.abs(z - rz) < 5.6)) continue;
         // Éviter les emprises des 12 secteurs principaux
         const hitsMain = BUILDING_LIST.some((b) => {
           const [bx, , bz] = b.position;
@@ -68,6 +70,22 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
           color: palette[Math.floor(rand() * palette.length)],
           minEra,
         });
+      }
+    }
+    // Trame secondaire sur la rive maritime et les grands îlots de l’est.
+    for(const x of [-89,-82,-70,-64,-57,-51,-35,-28,-21,23,30,36,49,56,63,70,83,90]) {
+      for (const z of [101,119,125]) {
+        if(z===125 && Math.abs(x)<27 || z===101 && Math.abs(x)>46 && Math.abs(x)<61) continue;
+        if(z===119 && (Math.abs(x)>45 && Math.abs(x)<64 || x===36 || x===-35)) continue;
+        lots.push({x,z,w:4.6,d:4.4,baseH:2.2+rand()*3.4,color:palette[Math.floor(rand()*6)],
+          minEra:rand()<.5?1:rand()<.65?2:3});
+      }
+    }
+    for(const x of [55,60,65,83,88,93]){
+      for (const z of [-40,-28,-16,-11,-6,8,15]){
+        if (z< -22 && x>88 || lots.some(l=>Math.abs(l.x-x)<5 && Math.abs(l.z-z)<5)) continue;
+        lots.push({x,z,w:3.9,d:3.7,baseH:1.6+rand()*3.2,color:palette[Math.floor(rand()*6)],
+          minEra:rand()<.5?1:rand()<.65?2:3});
       }
     }
     return lots;
@@ -96,13 +114,16 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
       color.set(l.color);
       mesh.setColorAt(i, color);
 
-      dummy.position.set(l.x, h + 0.12, l.z);
-      dummy.scale.set(l.w + 0.1, 0.24, l.d + 0.1);
+      dummy.position.set(l.x, h + 0.63, l.z);
+      dummy.rotation.y = Math.PI / 4;
+      dummy.scale.set(l.w+.32,1.3,l.d+.32);
+      roof.setColorAt(i, color.set(['#bd4626','#246675','#ee7334','#d84925'][i%4]));
       dummy.updateMatrix();
       roof.setMatrixAt(i, dummy.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
     roof.instanceMatrix.needsUpdate = true;
+    if (roof.instanceColor) roof.instanceColor.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [activeLots, population]);
 
@@ -125,8 +146,8 @@ export function UrbanInfill({ eraId, population }: UrbanInfillProps) {
         />
       </instancedMesh>
       <instancedMesh ref={roofRef} args={[undefined, undefined, activeLots.length]} receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#525B66" roughness={0.86} />
+        <coneGeometry args={[0.74, 1, 4]} />
+        <meshStandardMaterial roughness={0.86} />
       </instancedMesh>
     </group>
   );

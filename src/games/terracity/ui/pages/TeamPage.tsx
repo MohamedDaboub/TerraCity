@@ -1,16 +1,7 @@
-import { useState } from 'react';
-import {
-  CheckCircle2,
-  Coins,
-  Gift,
-  Lock,
-  Play,
-  RotateCcw,
-  Star,
-  UserCheck,
-  X,
-  Zap,
-} from 'lucide-react';
+import { tr } from '@/i18n';
+import { GameIcon, BuildingThumbnail } from '../components/BuildingThumbnail';
+import { useEffect, useRef, useState } from 'react';
+import { Coins, Lock, Play, RotateCcw, Star, UserCheck, X, Zap } from 'lucide-react';
 import { useWalletStore } from '@core/index';
 import { BUILDING_LIST, BUILDINGS } from '../../config/buildings';
 import { MANAGER_LIST } from '../../config/managers';
@@ -23,17 +14,21 @@ import {
   SPECIALIST_BY_ID,
 } from '../../config/specialists';
 import { formatMoney, formatMultiplier, formatTimer } from '../../engine/format';
-import {
-  getUnlockedSpecialistSlots,
-  HUB_EPIC_CHEST_COST,
-} from '../../engine/formulas';
+import { getUnlockedSpecialistSlots, HUB_EPIC_CHEST_COST } from '../../engine/formulas';
 import { SUPREME_CHEST_HUB_COST, useCityStore } from '../../store/useCityStore';
-import { BUILDING_ICONS } from '../buildingIcons';
+
 import { CharacterPortrait, rarityToFrame } from '../components/CharacterPortrait';
 
 export function TeamPage() {
-  const [subTab, setSubTab] = useState<'managers' | 'specialists'>('managers');
+  const [subTab, setSubTab] = useState<'managers' | 'specialists'>(() =>
+    useCityStore.getState().selectedBuildingId ? 'specialists' : 'managers'
+  );
   const [assigningId, setAssigningId] = useState<string | null>(null);
+
+  const assignmentDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (assigningId) assignmentDialog.current?.showModal();
+  }, [assigningId]);
 
   const budget = useCityStore((s) => s.budget);
   const levels = useCityStore((s) => s.levels);
@@ -49,14 +44,15 @@ export function TeamPage() {
   const recruitSpecialistWithCash = useCityStore((s) => s.recruitSpecialistWithCash);
   const recruitSpecialistWithAd = useCityStore((s) => s.recruitSpecialistWithAd);
   const recruitSpecialistWithHubCoins = useCityStore((s) => s.recruitSpecialistWithHubCoins);
-  const getAdChestCooldownSec = useCityStore((s) => s.getAdChestCooldownSec);
+  const adChestSeconds = useCityStore((s) => s.getAdChestCooldownSec());
   const assignSpecialist = useCityStore((s) => s.assignSpecialist);
   const unassignSpecialist = useCityStore((s) => s.unassignSpecialist);
   const hubCoins = useWalletStore((s) => s.coins);
 
+  useCityStore((s) => Math.floor(s.totalPlayTimeSec));
   const now = Date.now();
   const cashCost = getCashRecruitCost(totalPulls);
-  const adChestCd = getAdChestCooldownSec();
+  const adChestCd = adChestSeconds;
   const rareRates = getDropRateBreakdown('rare');
 
   const ownedList = Object.values(specialists).sort((a, b) => {
@@ -68,38 +64,26 @@ export function TeamPage() {
   const assigningDef = assigningId ? SPECIALIST_BY_ID[assigningId] : null;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#EAF8F1] to-[#F7F1E3]">
-      <div className="shrink-0 px-3 pt-2">
-        <h1 className="font-display text-lg font-extrabold text-[#162235]">
-          Managers &amp; Équipe
-        </h1>
-        <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DDD3BE] bg-[#EFE9DA] p-1">
-          <button
-            type="button"
-            onClick={() => setSubTab('managers')}
-            className={`min-h-[38px] rounded-xl text-xs font-extrabold transition ${
-              subTab === 'managers'
-                ? 'bg-emerald-500 text-white shadow-[0_2px_0_#047857]'
-                : 'text-[#4B5A70]'
-            }`}
-          >
-            Managers (12)
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('specialists')}
-            className={`min-h-[38px] rounded-xl text-xs font-extrabold transition ${
-              subTab === 'specialists'
-                ? 'bg-violet-500 text-white shadow-[0_2px_0_#5B21B6]'
-                : 'text-[#4B5A70]'
-            }`}
-          >
-            Spécialistes ({ownedList.length})
-          </button>
+    <div className="page">
+      <div className="page-title">
+        <div>
+          <h1>{tr("Mon équipe")}</h1>
+          <p>
+            {subTab === 'managers'
+              ? tr("Les managers récoltent les revenus en continu.")
+              : tr("Affectez vos spécialistes pour multiplier les gains.")}
+          </p>
         </div>
       </div>
-
-      <div className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-3 pb-3 pt-2.5">
+      <div className="sections">
+        <button aria-pressed={subTab === 'managers'} onClick={() => setSubTab('managers')}>
+          {tr("Managers ·")} {Object.values(managersHired).filter(Boolean).length}/{MANAGER_LIST.length}
+        </button>
+        <button aria-pressed={subTab === 'specialists'} onClick={() => setSubTab('specialists')}>
+          {tr("Spécialistes ·")} {ownedList.length}
+        </button>
+      </div>
+      <div className="listing" key={subTab}>
         {subTab === 'managers' ? (
           MANAGER_LIST.map((mgr) => {
             const building = BUILDINGS[mgr.buildingId];
@@ -113,149 +97,81 @@ export function TeamPage() {
             const cdRemSec = onCooldown ? Math.ceil((pw.cooldownUntil - now) / 1000) : 0;
 
             return (
-              <div
-                key={mgr.id}
-                className={`rounded-[22px] border-2 p-3 shadow-sm ${
-                  hired
-                    ? 'border-emerald-300 bg-emerald-50/75'
-                    : 'border-[#E6DFCF] border-b-[4px] border-b-[#DDD3BE] bg-[#FFFDF7]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <CharacterPortrait
-                    id={mgr.id}
-                    name={mgr.name}
-                    frame={isActive ? 'gold' : hired ? 'silver' : 'bronze'}
-                    size="md"
-                  />
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <h2 className="font-display truncate text-xs font-extrabold text-[#162235]">
-                        {mgr.title}
-                      </h2>
-                      {hired && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-                    </div>
-                    <p className="text-[10.5px] font-bold text-[#4B5A70]">
-                      {mgr.name} • {building.shortName}
-                    </p>
-                    <p className="mt-0.5 text-[10px] leading-snug text-[#64748B]">
-                      {hired ? 'Auto-collecte activée !' : mgr.description}
-                    </p>
+              <article className="panel" key={mgr.id}>
+                <div className="row">
+                  <CharacterPortrait id={mgr.id} name={mgr.name} size="md" />
+                  <div className="flex-1">
+                    <p className="positive text-[12px] mb-1">{building.shortName}</p>
+                    <h2>{mgr.name}</h2>
+                    <p className="sub mt-1">{mgr.title}</p>
                   </div>
-
-                  {!hired && (
-                    <button
-                      type="button"
-                      disabled={!canAfford}
-                      onClick={() => hireManager(mgr.buildingId)}
-                      className={`flex min-h-[44px] min-w-[82px] shrink-0 flex-col items-center justify-center rounded-xl border-b-[3px] px-2 py-1 text-center text-[10px] font-extrabold transition active:translate-y-[2px] active:border-b-0 ${
-                        !built
-                          ? 'border-[#D4CCB8] bg-[#EAE2D0] text-[#7D899C]'
-                          : canAfford
-                            ? 'border-emerald-700 bg-emerald-500 text-white'
-                            : 'border-[#D4CCB8] bg-[#EAE2D0] text-[#64748B]'
-                      }`}
-                    >
-                      {!built ? (
-                        <span>Bâtir d&apos;abord</span>
+                  {hired ? (
+                    <span className="row positive">
+                      <UserCheck size={17} />
+                      {tr("Auto")}
+                    </span>
+                  ) : (
+                    <button className="buy" disabled={!canAfford} onClick={() => hireManager(mgr.buildingId)}>
+                      {built ? (
+                        tr("Embaucher")
                       ) : (
                         <>
-                          <span>Embaucher</span>
-                          <span className="tabular-nums">{formatMoney(mgr.hireCost)}</span>
+                          <Lock size={14} />{tr("À construire")}
                         </>
                       )}
+                      {built && <strong>{formatMoney(mgr.hireCost)}</strong>}
                     </button>
                   )}
-                  {hired && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-200 px-2 py-1 text-[9.5px] font-extrabold text-emerald-900">
-                      <UserCheck className="h-3 w-3" /> Auto
-                    </span>
-                  )}
                 </div>
-
-                {/* Pouvoir actif façon Idle Miner Tycoon (visible avant & après embauche) */}
-                {!hired ? (
-                  <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5">
-                    <Zap className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span className="truncate text-[10px] font-extrabold text-amber-950">
-                      {mgr.power.name}
-                    </span>
-                    <span className="ml-auto shrink-0 rounded-full bg-amber-200/90 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-900">
-                      {mgr.power.effectLabel}
-                    </span>
+                <div className="power">
+                  <Zap size={16} />
+                  <div className="flex-1">
+                    <strong>{mgr.power.name}</strong>
+                    <p className="sub">{mgr.power.effectLabel}</p>
                   </div>
-                ) : (
-                  <div className="mt-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white/80 px-2.5 py-1.5">
-                    <Zap className="h-4 w-4 shrink-0 text-amber-500" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[10.5px] font-extrabold text-[#162235]">
-                        {mgr.power.name}
-                      </p>
-                      <p className="truncate text-[9.5px] font-semibold text-[#5B687D]">
-                        {mgr.power.effectLabel}
-                      </p>
-                    </div>
-                    {isActive ? (
-                      <span className="tabular-nums rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-extrabold text-slate-950">
-                        Actif {formatTimer(activeRemSec)}
-                      </span>
+                  {hired &&
+                    (isActive ? (
+                      <span className="positive">{tr("Actif ·")} {formatTimer(activeRemSec)}</span>
                     ) : onCooldown ? (
-                      <div className="flex items-center gap-1">
-                        <span className="tabular-nums rounded-lg bg-[#EAE2D0] px-2 py-1 text-[10px] font-bold text-[#64748B]">
-                          {formatTimer(cdRemSec)}
-                        </span>
+                      <div className="text-center">
+                        <span>{formatTimer(cdRemSec)}</span>
                         <button
-                          type="button"
+                          className="action gold"
+                          title={tr("Réinitialiser la recharge avec une publicité")}
                           disabled={isAdLoading}
-                          onClick={() => {
-                            void resetManagerPowerWithAd(mgr.buildingId);
-                          }}
-                          title="Réinitialiser la recharge avec une pub"
-                          className="flex min-h-[30px] items-center gap-0.5 rounded-lg border-b-2 border-amber-700 bg-amber-400 px-2 text-[9.5px] font-extrabold text-slate-950"
+                          onClick={() => void resetManagerPowerWithAd(mgr.buildingId)}
                         >
-                          <RotateCcw className="h-3 w-3" /> Pub
+                          <RotateCcw size={14} /> {tr("Pub")}
                         </button>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => activateManagerPower(mgr.buildingId)}
-                        className="min-h-[32px] rounded-lg border-b-2 border-emerald-700 bg-emerald-500 px-3 text-[10.5px] font-extrabold text-white active:translate-y-[1px]"
-                      >
-                        Activer
+                      <button className="action" onClick={() => activateManagerPower(mgr.buildingId)}>
+                        {tr("Activer")}
                       </button>
-                    )}
-                  </div>
-                )}
-              </div>
+                    ))}
+                </div>
+              </article>
             );
           })
         ) : (
           <>
-            {/* Recrutement transparent */}
-            <div className="rounded-[22px] border-2 border-violet-200 bg-gradient-to-br from-violet-600 to-indigo-700 p-3 text-white shadow-md">
-              <div className="flex items-center justify-between">
+            <div className="feature">
+              <div className="row">
+                <GameIcon name="chest" />
                 <div>
-                  <h2 className="font-display text-sm font-extrabold">
-                    Recruter un Spécialiste
-                  </h2>
-                  <p className="text-[10px] text-violet-100">
-                    Rare+ : {rareRates.map((r) => `${r.label} ${r.pct}%`).join(' • ')}
-                  </p>
+                  <h2>{tr("Recruter un spécialiste")}</h2>
+                  <p>{tr("Coffre vidéo ·")} {rareRates.map((r) => r.label + ' ' + r.pct + ' %').join(' · ')}</p>
                 </div>
-                <Gift className="h-7 w-7 text-amber-300" />
               </div>
-
               <div className="mt-2.5 grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
                   disabled={budget < cashCost}
                   onClick={() => recruitSpecialistWithCash()}
-                  className="flex min-h-[48px] flex-col items-center justify-center rounded-xl border-b-[3px] border-amber-700 bg-amber-400 px-1.5 py-1 text-slate-950 disabled:border-violet-800 disabled:bg-white/20 disabled:text-white/60"
+                  className="action gold flex-col"
                 >
-                  <span className="text-[10px] font-extrabold">Standard</span>
-                  <span className="tabular-nums text-[10px] font-bold">{formatMoney(cashCost)}</span>
+                  <span className="text-[12px] font-extrabold">{tr("Standard")}</span>
+                  <span className="tabular-nums text-[12px] font-bold">{formatMoney(cashCost)}</span>
                 </button>
                 <button
                   type="button"
@@ -263,24 +179,25 @@ export function TeamPage() {
                   onClick={() => {
                     void recruitSpecialistWithAd();
                   }}
-                  className="flex min-h-[48px] flex-col items-center justify-center rounded-xl border-b-[3px] border-emerald-700 bg-emerald-400 px-1.5 py-1 text-slate-950 disabled:border-violet-800 disabled:bg-white/20 disabled:text-white/70"
+                  className="action gold flex-col"
+                  title={tr("Une publicité toutes les 30 minutes")}
                 >
-                  <span className="flex items-center gap-0.5 text-[10px] font-extrabold">
-                    <Play className="h-2.5 w-2.5 fill-slate-950" /> Rare+
+                  <span className="flex items-center gap-0.5 text-[12px] font-extrabold">
+                    <Play className="h-2.5 w-2.5 fill-slate-950" /> {tr("Rare+")}
                   </span>
-                  <span className="tabular-nums text-[10px] font-bold">
-                    {adChestCd > 0 ? formatTimer(adChestCd) : 'Pub (CD 30m)'}
+                  <span className="tabular-nums text-[12px] font-bold">
+                    {adChestCd > 0 ? formatTimer(adChestCd) : tr("Pub")}
                   </span>
                 </button>
                 <button
                   type="button"
                   disabled={hubCoins < HUB_EPIC_CHEST_COST}
                   onClick={() => recruitSpecialistWithHubCoins('epic')}
-                  className="flex min-h-[48px] flex-col items-center justify-center rounded-xl border-b-[3px] border-fuchsia-800 bg-fuchsia-400 px-1.5 py-1 text-slate-950 disabled:border-violet-800 disabled:bg-white/20 disabled:text-white/60"
+                  className="action gold flex-col"
                 >
-                  <span className="text-[10px] font-extrabold">Or Épique</span>
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold">
-                    <Coins className="h-2.5 w-2.5" /> {HUB_EPIC_CHEST_COST} Hub
+                  <span className="text-[12px] font-extrabold">{tr("Épique")}</span>
+                  <span className="inline-flex items-center gap-0.5 text-[12px] font-bold">
+                    <Coins className="h-2.5 w-2.5" /> {HUB_EPIC_CHEST_COST} {tr("Hub")}
                   </span>
                 </button>
               </div>
@@ -288,15 +205,15 @@ export function TeamPage() {
                 type="button"
                 disabled={hubCoins < SUPREME_CHEST_HUB_COST}
                 onClick={() => recruitSpecialistWithHubCoins('supreme')}
-                className="mt-1.5 flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border-b-2 border-amber-700 bg-gradient-to-r from-amber-300 to-yellow-400 text-[10.5px] font-extrabold text-slate-950 disabled:opacity-45"
+                className="action gold mt-2 w-full"
               >
                 <Star className="h-3.5 w-3.5 fill-slate-950" />
-                Coffre Suprême (35 % Légendaire ×20) — {SUPREME_CHEST_HUB_COST} Hub
+                {tr("Légendaire ×20 ·")} {SUPREME_CHEST_HUB_COST} {tr("Hub")}
               </button>
             </div>
 
-            {/* Grille des spécialistes avec portraits humains */}
-            <div className="grid grid-cols-2 gap-2">
+            {ownedList.length > 0 && <h2 className="section-heading pt-2">{tr("Mes spécialistes")}</h2>}
+            <div className="space-y-3">
               {ownedList.map((owned) => {
                 const def = SPECIALIST_BY_ID[owned.id];
                 if (!def) return null;
@@ -308,71 +225,43 @@ export function TeamPage() {
                   : null;
 
                 return (
-                  <div
-                    key={owned.id}
-                    className={`flex flex-col rounded-[22px] border-2 p-2.5 shadow-sm ${meta.borderClass} ${meta.bgClass}`}
-                  >
-                    <div className="flex items-center gap-2">
+                  <article key={owned.id} className="panel">
+                    <div className="row">
                       <CharacterPortrait
                         id={owned.id}
                         name={def.name}
                         frame={rarityToFrame(def.rarity)}
-                        size="sm"
+                        size="md"
                       />
-                      <div className="min-w-0 flex-1">
-                        <span className={`inline-block rounded-full px-1.5 py-0.5 text-[8.5px] font-extrabold ${meta.badgeBg}`}>
-                          {meta.label}
-                        </span>
-                        <p className="text-[9.5px] font-extrabold text-[#475569]">Rg {owned.rank}</p>
+                      <div className="flex-1">
+                        <p className="sub">
+                          {meta.label} {tr("· Rang")} {owned.rank}
+                        </p>
+                        <h3>{def.name}</h3>
+                        <div className="row">
+                          <div className="meter flex-1">
+                            <i style={{ width: Math.min(100, (owned.copies / needed) * 100) + '%' }} />
+                          </div>
+                          <span className="sub">
+                            {owned.copies}/{needed}
+                          </span>
+                        </div>
                       </div>
+                      <strong className="positive text-lg">{formatMultiplier(mult)}</strong>
                     </div>
-
-                    <h3 className="font-display mt-1.5 truncate text-xs font-extrabold text-[#162235]">
-                      {def.name}
-                    </h3>
-
-                    <div className="mt-1 inline-flex w-fit items-center gap-0.5 rounded-lg bg-white/85 px-2 py-0.5 text-amber-700 shadow-sm">
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
-                      <span className="font-display tabular-nums text-xs font-extrabold">
-                        {formatMultiplier(mult)}
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5 flex items-center gap-1 text-[9px] font-bold text-[#64748B]">
-                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/10">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${Math.min(100, Math.round((owned.copies / needed) * 100))}%`,
-                            backgroundColor: meta.hex,
-                          }}
-                        />
-                      </div>
-                      <span className="tabular-nums">
-                        {owned.copies}/{needed}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setAssigningId(owned.id)}
-                        className="min-h-[34px] flex-1 rounded-xl border-b-2 border-violet-700 bg-violet-500 px-2 text-[10px] font-extrabold text-white active:translate-y-[1px]"
-                      >
-                        {assignedBuilding ? assignedBuilding.shortName : 'Affecter'}
+                    <div className="row mt-3">
+                      <button className="action flex-1" onClick={() => setAssigningId(owned.id)}>
+                        {assignedBuilding
+                          ? assignedBuilding.shortName + (' ' + tr("· Modifier"))
+                          : tr("Affecter à un bâtiment")}
                       </button>
                       {assignedBuilding && (
-                        <button
-                          type="button"
-                          onClick={() => unassignSpecialist(owned.id)}
-                          aria-label="Retirer"
-                          className="flex h-[34px] w-[30px] items-center justify-center rounded-xl border border-[#D4CCB8] bg-white text-[#475569]"
-                        >
-                          <X className="h-3.5 w-3.5" />
+                        <button className="min-h-[44px] px-2" onClick={() => unassignSpecialist(owned.id)}>
+                          {tr("Retirer")}
                         </button>
                       )}
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -382,61 +271,49 @@ export function TeamPage() {
 
       {/* Modal d'affectation 2 slots */}
       {assigningDef && assigningId && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:items-center"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={assignmentDialog}
+          className="assignment-dialog"
+          aria-label={tr("Affecter un spécialiste")}
+          onCancel={() => setAssigningId(null)}
         >
-          <div className="animate-slide-up flex max-h-[80vh] w-full max-w-[390px] flex-col overflow-hidden rounded-[26px] border-2 border-[#E6DFCF] bg-[#FFFDF7] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#EAE2D0] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <CharacterPortrait
-                  id={assigningId}
-                  name={assigningDef.name}
-                  frame={rarityToFrame(assigningDef.rarity)}
-                  size="sm"
-                />
-                <div>
-                  <h2 className="font-display text-sm font-extrabold text-[#162235]">
-                    {assigningDef.name}
-                  </h2>
-                  <p className="text-[10.5px] font-semibold text-[#5B687D]">
-                    Choisissez un bâtiment construit.
-                  </p>
-                </div>
+          <div className="drawer animate-slide-up">
+            <div className="drawer-head">
+              <CharacterPortrait
+                id={assigningId}
+                name={assigningDef.name}
+                frame={rarityToFrame(assigningDef.rarity)}
+                size="sm"
+              />
+              <div className="flex-1">
+                <h2>{assigningDef.name}</h2>
+                <p>{tr("Choisissez un emplacement libre.")}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setAssigningId(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFE9DA] text-[#334155]"
-              >
-                <X className="h-4 w-4" />
+              <button onClick={() => setAssigningId(null)} aria-label={tr("Fermer")} className="close-sheet">
+                <X size={20} />
               </button>
             </div>
-            <div className="no-scrollbar space-y-2 overflow-y-auto p-3">
+            <div className="listing">
               {BUILDING_LIST.map((b) => {
                 const lv = levels[b.id];
                 const unlockedSlots = getUnlockedSpecialistSlots(lv, unlockedResearch);
-                const Icon = BUILDING_ICONS[b.id];
+
                 return (
                   <div
                     key={b.id}
                     className={`flex items-center gap-2 rounded-2xl border p-2.5 ${
-                      lv > 0 ? 'border-[#E6DFCF] bg-white' : 'border-dashed border-[#DDD3BE] bg-[#F5F1E8] opacity-60'
+                      lv > 0
+                        ? 'border-[#E6DFCF] bg-white'
+                        : 'border-dashed border-[#DDD3BE] bg-[#F5F1E8] opacity-60'
                     }`}
                   >
-                    <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
-                      style={{ backgroundColor: b.accentHex }}
-                    >
-                      <Icon className="h-4 w-4" />
+                    <div className="mini">
+                      <BuildingThumbnail id={b.id} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-display truncate text-xs font-extrabold text-[#162235]">
-                        {b.name}
-                      </p>
-                      <p className="text-[10px] text-[#64748B]">
-                        {lv === 0 ? 'Non construit' : `Niv. ${lv}`}
+                      <p className="font-display text-sm font-extrabold text-[#162235]">{b.shortName}</p>
+                      <p className="text-[12px] text-[#64748B]">
+                        {lv === 0 ? tr("Non construit") : tr("Niv. {}", lv)}
                       </p>
                     </div>
                     {lv > 0 && (
@@ -455,7 +332,7 @@ export function TeamPage() {
                                 assignSpecialist(assigningId, b.id, slotIdx);
                                 setAssigningId(null);
                               }}
-                              className={`flex min-h-[34px] items-center gap-1 rounded-xl border px-2 text-[10px] font-extrabold ${
+                              className={`flex min-h-[44px] items-center gap-1 rounded-xl border px-2 text-[12px] font-extrabold ${
                                 !open
                                   ? 'border-[#DDD3BE] bg-[#EFE9DA] text-[#7D899C]'
                                   : occupant
@@ -465,12 +342,12 @@ export function TeamPage() {
                             >
                               {!open ? (
                                 <>
-                                  <Lock className="h-3 w-3" /> N25
+                                  <Lock className="h-3 w-3" /> {tr("N25")}
                                 </>
                               ) : occupant ? (
-                                `Slot ${slotIdx + 1}`
+                                tr("Occupé {}", slotIdx + 1)
                               ) : (
-                                `Libre ${slotIdx + 1}`
+                                tr("Libre {}", slotIdx + 1)
                               )}
                             </button>
                           );
@@ -482,7 +359,7 @@ export function TeamPage() {
               })}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

@@ -1,0 +1,39 @@
+@import '@fontsource-variable/noto-sans-arabic/index.css';
+
+.coast, .home-actions { position: relative; }
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 22px;
+  color: #123849;
+  background: #fffdf6;
+  padding-inline: 12px 8px;
+  font-size: 14px;
+  font-weight: 850;
+}
+.language-picker select { background: transparent; cursor: pointer; min-height: 42px; }
+.coast .language-picker {
+  position: absolute;
+  bottom: 56px;
+  inset-inline-end: 22px;
+  box-shadow: 0 2px 6px #082c4866;
+}
+.home-links .language-picker { width: 100%; justify-content: space-between; }
+.language-picker [role=alert] { max-width: 130px; }
+html[lang=ar] body { font-family: 'Nunito Variable', 'Noto Sans Arabic Variable', sans-serif; }
+[dir=rtl] .city { line-height: 1.55; }
+[dir=rtl] .city :is(h1,h2,h3,strong,button,.sub) { letter-spacing: normal; }
+[dir=rtl] .city :is(.text-left,.home-links button,.era) { text-align: start; }
+[dir=rtl] .city .text-right { text-align: end; }
+[dir=rtl] .home-links button > :last-child { margin-left: 0; margin-right: auto; }
+[dir=rtl] :is(.lucide-chevron-right,.lucide-arrow-left,.lucide-chevron-left) { transform: scaleX(-1); }
+[dir=rtl] .city :is(.tabular-nums,.funds,.wallet,.coast h1,.switch) { direction: ltr; unicode-bidi: isolate; }
+[dir=rtl] .city .map-tools { right: auto; left: 9px; }
+[dir=rtl] .city .zoom-tools { left: auto; right: 10px; }
+[dir=rtl] .city .stats { font-size: 11px; }
+[dir=rtl] .city .coach p { line-height: 1.65; }
+@media (max-height: 640px) {
+  .coast { min-height: 214px; }
+}

@@ -1,4 +1,10 @@
-import { useEffect } from 'react';
+import { tr } from '@/i18n';
+import './menus.css';
+import './home.css';
+import { Home } from './Home';
+import { Tutorial } from './Tutorial';
+import { Plus, Minus, LocateFixed } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { TerraCityScene } from '../scene';
 import { useCityStore } from '../store/useCityStore';
@@ -21,15 +27,16 @@ import { VipOfferButton } from './VipOfferButton';
 
 const TICK_INTERVAL_MS = 200;
 
-/**
- * Orchestrateur multi-pages de TerraCity Idle (Vrai Tycoon Mobile 5 onglets).
- * - Page 1 (`map`) : carte 3D Stylized Lush plein écran (~85% hauteur) + HUD léger + fiche rapide au clic.
- * - Page 2 (`buildings`) : gestion complète des 9 infrastructures.
- * - Page 3 (`team`) : Managers (auto-collecte) & Spécialistes (×1,5..×20).
- * - Page 4 (`research`) : 4 Ères & Arbre technologique en PR.
- * - Page 5 (`shop`) : Boutique, Boosts ×2/×5, Récompenses quotidiennes & Hub multi-jeux.
- */
 export function TerraCityGame() {
+  const [home, setHome] = useState(true);
+  const [tutorial, setTutorial] = useState(false);
+  function play(guide = false) {
+    const game = useCityStore.getState();
+    game.setActiveTab('map');
+    game.selectBuilding(null);
+    setTutorial(guide || !game.hasCompletedTutorial);
+    setHome(false);
+  }
   const hydrate = useCityStore((s) => s.hydrate);
   const tick = useCityStore((s) => s.tick);
   const persistNow = useCityStore((s) => s.persistNow);
@@ -40,6 +47,12 @@ export function TerraCityGame() {
 
   useEffect(() => {
     hydrate();
+    document.documentElement.classList.toggle('still', localStorage.getItem('tc_motion') === 'off');
+    if (home) {
+      useCityStore.getState().pause();
+      return;
+    }
+
     let lastTs = performance.now();
 
     const intervalId = window.setInterval(() => {
@@ -51,12 +64,14 @@ export function TerraCityGame() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        persistNow();
+        useCityStore.getState().pause();
       } else {
+        useCityStore.getState().resume();
         lastTs = performance.now();
       }
     };
 
+    handleVisibility();
     const handleBeforeUnload = () => persistNow();
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -68,10 +83,18 @@ export function TerraCityGame() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       persistNow();
     };
-  }, [hydrate, tick, persistNow]);
+  }, [hydrate, tick, persistNow, home]);
 
+  if (home)
+    return (
+      <div className="relative h-full city">
+        <Home play={play} />
+      </div>
+    );
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#3887D9] via-[#7DC4F2] to-[#DDF2FA] select-none">
+    <div
+      className={`relative flex h-full w-full flex-col overflow-hidden city select-none ${tutorial ? 'guiding' : ''}`}
+    >
       {/* Zone principale : Carte 3D plein écran OU page dédiée */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         {activeTab === 'map' && (
@@ -81,7 +104,7 @@ export function TerraCityGame() {
         )}
 
         {/* HUD supérieur léger partagé sur toutes les pages */}
-        <TopHud />
+        <TopHud home={() => setHome(true)} />
 
         {/* Bannière discrète d'intégrité anti-triche */}
         {integrityWarning && (
@@ -91,7 +114,7 @@ export function TerraCityGame() {
             <button
               type="button"
               onClick={dismissIntegrityWarning}
-              aria-label="Fermer l’avertissement"
+              aria-label={tr("Fermer l’avertissement")}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200/70 text-amber-900"
             >
               <X className="h-3.5 w-3.5" />
@@ -101,20 +124,31 @@ export function TerraCityGame() {
 
         {activeTab === 'map' ? (
           <div className="pointer-events-none relative flex-1">
-            <EventToast />
-            <MapSideButtons />
-            {!selectedBuildingId && <VipOfferButton />}
-            {!selectedBuildingId && (
-              <div className="pointer-events-none absolute bottom-2 left-3 z-10">
-                <span className="inline-flex items-center rounded-full border border-white/75 bg-[#FFFDF7]/90 px-3 py-1 text-[10px] font-bold text-[#334155] shadow-sm">
-                  Touchez une pièce ou un bâtiment
-                </span>
-              </div>
-            )}
-            <BuildingQuickCard />
+            <div className="zoom-tools">
+              {['in', 'out'].map((direction) => (
+                <button
+                  key={direction}
+                  aria-label={direction === 'in' ? tr("Zoom avant") : tr("Zoom arrière")}
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent('city-zoom', { detail: direction === 'in' ? 0.78 : 1.28 })
+                    )
+                  }
+                >
+                  {direction === 'in' ? <Plus /> : <Minus />}
+                </button>
+              ))}
+              <button aria-label={tr("Recentrer la carte")} onClick={() => window.dispatchEvent(new CustomEvent('city-zoom', { detail: 0 }))}>
+                <LocateFixed />
+              </button>
+            </div>
+            {!tutorial && <EventToast />}
+            {(tutorial || !selectedBuildingId) && <MapSideButtons />}
+            {!tutorial && !selectedBuildingId && <VipOfferButton />}
+            {!tutorial && <BuildingQuickCard key={selectedBuildingId} />}
           </div>
         ) : (
-          <div className="relative z-10 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-t-[26px] border-t-2 border-[#E6DFCF] shadow-[0_-8px_24px_-10px_rgba(15,23,42,0.2)]">
+          <div className="relative z-10 min-h-0 flex-1 overflow-hidden">
             {activeTab === 'buildings' && <BuildingsPage />}
             {activeTab === 'team' && <TeamPage />}
             {activeTab === 'research' && <ResearchPage />}
@@ -130,11 +164,17 @@ export function TerraCityGame() {
       <FloatingTexts />
 
       {/* Modaux */}
-      <EraUpModal />
-      <OfflineModal />
-      <ChestRevealModal />
-      <MissionsModal />
-      <MapsModal />
+      {tutorial ? (
+        <Tutorial close={() => setTutorial(false)} />
+      ) : (
+        <>
+          <EraUpModal />
+          <OfflineModal />
+          <ChestRevealModal />
+          <MissionsModal />
+          <MapsModal />
+        </>
+      )}
     </div>
   );
 }

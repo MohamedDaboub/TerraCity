@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Nunito Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Nunito Variable"', 'system-ui', 'sans-serif'],
       },
       colors: {
         hub: {

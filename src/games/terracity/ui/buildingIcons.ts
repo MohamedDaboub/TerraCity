@@ -1,4 +1,5 @@
 import {
+  Trophy,FerrisWheel,Hotel,Drama,
   Anchor,
   Building2,
   FlaskConical,
@@ -25,5 +26,6 @@ export const BUILDING_ICONS: Record<BuildingId, typeof Home> = {
   port: Anchor,
   hospital: HeartPulse,
   research: FlaskConical,
+  culture:Drama,stadium:Trophy,park:FerrisWheel,resort:Hotel,
   cityhall: Landmark,
 };

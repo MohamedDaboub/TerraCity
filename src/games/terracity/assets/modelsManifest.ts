@@ -10,7 +10,7 @@ export const DRACO_DECODER_PATH =
   'https://www.gstatic.com/draco/versioned/decoders/1.5.7/';
 
 /**
- * Manifeste des modèles `.glb` optionnels pour les 12 secteurs × 5 paliers construits.
+ * Manifeste des modèles `.glb` optionnels pour les 12 secteurs × 6 paliers construits.
  * Voir `ASSETS_GUIDE.md` pour la nomenclature exacte.
  */
 function makeBuildingTiers(prefix: string, sizes: [number, number, number, number, number]): Record<Exclude<VisualTier, 0>, ModelAssetSpec> {
@@ -20,6 +20,7 @@ function makeBuildingTiers(prefix: string, sizes: [number, number, number, numbe
     3: { url: `/models/terracity/${prefix}_tier3.glb`, targetSize: sizes[2], enabled: false },
     4: { url: `/models/terracity/${prefix}_tier4.glb`, targetSize: sizes[3], enabled: false },
     5: { url: `/models/terracity/${prefix}_tier5.glb`, targetSize: sizes[4], enabled: false },
+    6: { url: `/models/terracity/${prefix}_tier6.glb`, targetSize: sizes[4] * 1.15, enabled: false },
   };
 }
 
@@ -38,6 +39,10 @@ export const BUILDING_MODELS_MANIFEST: Record<
   port: makeBuildingTiers('port', [22, 24, 26, 28, 30]),
   hospital: makeBuildingTiers('hospital', [15, 17, 19, 21, 23]),
   research: makeBuildingTiers('research', [15, 17, 19, 21, 24]),
+  culture: makeBuildingTiers('culture',[14,15,16,17,18]),
+  stadium: makeBuildingTiers('stadium',[14,15,16,17,18]),
+  park: makeBuildingTiers('park',[14,15,16,17,18]),
+  resort: makeBuildingTiers('resort',[14,15,16,17,18]),
   cityhall: makeBuildingTiers('cityhall', [16, 18, 20, 22, 25]),
 };
 

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 export interface PrestigeUpgradeDefinition {
   id: 'keep_starter_managers' | 'headstart_cash' | 'offline_6h' | 'share_boost_12';
   name: string;
@@ -12,34 +13,34 @@ export const PRESTIGE_UNLOCK_RUN_EARNED = 1_000_000; // 1,00 M $
 export const PRESTIGE_UPGRADES: readonly PrestigeUpgradeDefinition[] = [
   {
     id: 'headstart_cash',
-    name: 'Capital d’Amorçage',
-    description: 'Démarrez chaque nouvelle partie après Prestige avec 50,0 K $ immédiatement.',
+    name: tr("Capital d’Amorçage"),
+    description: tr("Démarrez chaque nouvelle partie après Prestige avec 50,0 K $ immédiatement."),
     costShares: 5,
-    effectLabel: 'Départ 50 K $',
+    effectLabel: tr("Départ 50 K $"),
     accentHex: '#F59E0B',
   },
   {
     id: 'keep_starter_managers',
-    name: 'Cadres Fidèles',
-    description: 'Conservez automatiquement les Managers des 3 premiers bâtiments après chaque Prestige.',
+    name: tr("Cadres Fidèles"),
+    description: tr("Conservez automatiquement les Managers des 3 premiers bâtiments après chaque Prestige."),
     costShares: 12,
-    effectLabel: '3 Managers gardés',
+    effectLabel: tr("3 Managers gardés"),
     accentHex: '#10B981',
   },
   {
     id: 'offline_6h',
-    name: 'Direction Permanente',
-    description: 'Fait passer le plafond de gains hors-ligne de 2 h à 6 h à vie.',
+    name: tr("Direction Permanente"),
+    description: tr("Augmente à vie le rendement hors ligne de 20 points, jusqu’à 100 % avec la recherche."),
     costShares: 20,
-    effectLabel: 'Hors-ligne 6 h',
+    effectLabel: tr("Rendement hors ligne +20 pts"),
     accentHex: '#0EA5E9',
   },
   {
     id: 'share_boost_12',
-    name: 'Dividende Majoré',
-    description: 'Augmente le bonus permanent de chaque Action d’État de +10 % à +12 %.',
+    name: tr("Dividende Majoré"),
+    description: tr("Augmente le bonus permanent de chaque Action d’État de +10 % à +12 %."),
     costShares: 35,
-    effectLabel: '+12 % / Action',
+    effectLabel: tr("+12 % / Action"),
     accentHex: '#8B5CF6',
   },
 ] as const;

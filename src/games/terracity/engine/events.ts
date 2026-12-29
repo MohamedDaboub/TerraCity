@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import type { CityEvent } from '../types';
 import { DEFENSE_EVENT_SHIELD_THRESHOLD } from './formulas';
 
@@ -7,34 +8,34 @@ function makeEventId(): string {
 
 const DEFENSE_NEUTRALIZED_SCENARIOS = [
   {
-    title: 'Incident neutralisé',
-    message: 'Le Ministère de la Défense a bloqué une intrusion informatique.',
+    title: tr("Incident neutralisé"),
+    message: tr("Le Ministère de la Défense a bloqué une intrusion informatique."),
   },
   {
-    title: 'Sûreté exemplaire',
-    message: 'Trafic sécurisé sans retard : la ville perçoit une prime civique.',
+    title: tr("Sûreté exemplaire"),
+    message: tr("Trafic sécurisé sans retard : la ville perçoit une prime civique."),
   },
 ] as const;
 
 const SECURITY_ALERT_SCENARIOS = [
   {
-    title: 'Alerte sécurité',
-    message: 'Défense faible : les bénéfices ralentissent (-20 %). Renforcez le Ministère !',
+    title: tr("Alerte sécurité"),
+    message: tr("Défense faible : les bénéfices ralentissent (-20 %). Renforcez le Ministère !"),
   },
   {
-    title: 'Perturbation locale',
-    message: 'Des incidents freinent les échanges commerciaux (-20 %).',
+    title: tr("Perturbation locale"),
+    message: tr("Des incidents freinent les échanges commerciaux (-20 %)."),
   },
 ] as const;
 
 const ECONOMIC_SCENARIOS = [
   {
-    title: 'Affluence touristique',
-    message: 'Les visiteurs font décoller les recettes (+25 % pendant 30 s).',
+    title: tr("Affluence touristique"),
+    message: tr("Les visiteurs font décoller les recettes (+25 % pendant 30 s)."),
   },
   {
-    title: 'Marché florissant',
-    message: 'Forte demande sur les transports et commerces (+25 %).',
+    title: tr("Marché florissant"),
+    message: tr("Forte demande sur les transports et commerces (+25 %)."),
   },
 ] as const;
 
@@ -103,8 +104,8 @@ export function generateRandomCityEvent(
   return {
     id: makeEventId(),
     kind: 'civic_grant',
-    title: 'Subvention régionale',
-    message: 'Dotation directe pour récompenser l’expansion de TerraCity.',
+    title: tr("Subvention régionale"),
+    message: tr("Dotation directe pour récompenser l’expansion de TerraCity."),
     cashDelta: baseReward,
     incomeMultiplier: 1,
     durationSec: 10,

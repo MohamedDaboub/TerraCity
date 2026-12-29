@@ -1,3 +1,6 @@
+import { SPECIALISTS } from '../../config/specialists';
+import { ORIGINAL_ORDER } from '../../config/buildings';
+import { spritePosition } from './BuildingThumbnail';
 import { useState } from 'react';
 import type { SpecialistRarity } from '../../types';
 
@@ -20,7 +23,10 @@ interface CharacterTraits {
 }
 
 const PORTRAIT_TRAITS: Record<string, CharacterTraits> = {
-  // === 12 MANAGERS ===
+    mgr_culture: { bg1: '#8264cc', bg2: '#0369A1', skin: '#F1C6A6', skinShade: '#DFAA87', hair: '#4A2C2A', hairStyle: 'wave', outfit: '#1E3A5F', accent: '#38BDF8' },
+  mgr_stadium: { bg1: '#18a675', bg2: '#1E3A8A', skin: '#925236', skinShade: '#793a2d', hair: '#1C1917', hairStyle: 'fade', outfit: '#0F172A', accent: '#38BDF8', glasses: true },
+  mgr_park: { bg1: '#e95777', bg2: '#9F1239', skin: '#D49A74', skinShade: '#BC815C', hair: '#231A16', hairStyle: 'bun', outfit: '#B53068', accent: '#e95777', glasses: true },
+  mgr_resort: { bg1: '#039fad', bg2: '#1E3A8A', skin: '#DFAC88', skinShade: '#C8916D', hair: '#2E2522', hairStyle: 'fade', outfit: '#0F172A', accent: '#FBBF24', beard: true },
   mgr_residential: { bg1: '#0EA5E9', bg2: '#0369A1', skin: '#F1C6A6', skinShade: '#DFAA87', hair: '#4A2C2A', hairStyle: 'bob', outfit: '#1E3A5F', accent: '#38BDF8' },
   mgr_commercial: { bg1: '#F59E0B', bg2: '#B45309', skin: '#E9B996', skinShade: '#D49E79', hair: '#2C221E', hairStyle: 'short', outfit: '#1F2937', accent: '#FBBF24', glasses: true },
   mgr_defense: { bg1: '#10B981', bg2: '#065F46', skin: '#E2AF8C', skinShade: '#CA936F', hair: '#3B3734', hairStyle: 'silver', outfit: '#365314', accent: '#F59E0B', hat: 'general', beard: true },
@@ -95,6 +101,24 @@ export function CharacterPortrait({
   size = 'md',
 }: CharacterPortraitProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const manager = id.startsWith('mgr_');
+  const index = manager
+    ? ORIGINAL_ORDER.findIndex((building) => id === 'mgr_' + building)
+    : SPECIALISTS.findIndex((person) => person.id === id);
+  if (index >= 0 && (!PORTRAIT_PNG_ENABLED[id] || imgFailed)) {
+    return (
+      <span
+        title={name}
+        role="img"
+        aria-label={name}
+        className={`person-art ${SIZE_CLASSES[size]} ${manager ? 'border-transparent' : FRAME_CLASSES[frame]}`}
+        style={{
+          backgroundPosition: spritePosition(index),
+          backgroundImage: manager ? undefined : "url('/terracity/specialists.webp')",
+        }}
+      />
+    );
+  }
   const t = PORTRAIT_TRAITS[id] ?? PORTRAIT_TRAITS.foreman;
   const pngUrl = PORTRAIT_PNG_ENABLED[id] && !imgFailed ? `/portraits/${id}.png` : null;
 

@@ -11,50 +11,32 @@ Deux couches strictement découplées :
 
 ---
 
-## 2. Les 9 infrastructures (`src/games/terracity/config/buildings.ts`)
+## 2. Progression de la métropole
 
-| ID | Nom | Catégorie | Coût base | Cycle | Effet / Transport 3D |
-| --- | --- | --- | --- | --- | --- |
-| `residential` | Quartier Résidentiel | Ville | `18 $` | `4,0 s` | Population → débloque les 4 Ères |
-| `commercial` | Zone Commerciale | Ville | `26 $` | `2,5 s` | Trésorerie rapide |
-| `defense` | Ministère de la Défense | État & Défense | `65 $` | `5,5 s` | Bonus global `×1,5` dès `80 %` + radar dès Niv. 5 |
-| `station` | Gare Ferroviaire | Transports | `140 $` | `6,5 s` | Débloque **rails + train 3D** + bonus commerce (`+8 %/niv.`) |
-| `port` | Port Fluvial | Transports | `420 $` | `8,0 s` | Débloque **quai + bateau cargo 3D** |
-| `airport` | Aéroport International | Transports | `1 200 $` | `9,5 s` | Débloque **piste + tour + avion 3D** |
-| `energy` | Centrale Énergétique | Énergie & Tech | `55 $` | `5,0 s` | Alimente les bâtiments + réduit les coûts (max `-35 %`) |
-| `research` | Centre de Recherche | Énergie & Tech | `110 $` | `6,0 s` | Produit des **Points de Recherche (PR)** |
-| `cityhall` | Capitole / Mairie | État & Défense | `180 $` | `4,8 s` | Multiplicateur global + population |
+La première partie commence dans la Vallée avec 140 $, un quartier résidentiel de niveau 1 et 15 MW de secours. La retenue d’eau existe dès le départ. La centrale du barrage coûte 18 K $. Le groupe de secours ne vend pas de surplus.
 
-> **Paliers visuels 3D** : Niv. `0` (terrain vide), Niv. `1–9`, Niv. `10–24`, Niv. `25+`.
-> **Paliers automatiques de revenus** : Niv. `10` = `×2`, Niv. `25` = `×2`, Niv. `50` = `×3`, Niv. `100` = `×5` (cumulatifs multiplicatifs).
+| Secteur | Construction | Secteur | Construction |
+| --- | ---: | --- | ---: |
+| Résidentiel | 20 $ | Affaires | 85 M $ |
+| Commerce | 180 $ | Hôpital | 1,5 Md $ |
+| Défense | 1,8 K $ | Énergie | 25 Md $ |
+| Barrage | 18 K $ | Recherche | 180 Md $ |
+| Gare | 250 K $ | Aéroport | 450 Md $ |
+| Port | 4,5 M $ | Capitole | 1,00 T $ |
 
----
+Les remises concernent les niveaux suivants. Chaque bâtiment a trois modules et six paliers visuels aux niveaux 1, 10, 25, 50, 100 et 200. Les bonus de revenus se cumulent aux niveaux 10, 25, 50, 100, 150 et 200. En cas de déficit électrique, les cycles versent 50 % des dollars et points de recherche habituels.
 
-## 3. Cycles de production, Managers & Spécialistes
+## 3. Équipe, recherche et prestige
 
-### 3.1 Cycles manuels vs automatisés
-- **Sans Manager** : lorsque la barre de cycle atteint `100 %`, une pièce dorée rebondit au-dessus du bâtiment 3D et il attend un clic/tap pour récolter (et relancer). Un clic en cours de cycle accélère la barre de `+18 %`.
-- **Avec Manager dédié** (9 Managers dans `config/managers.ts`) : auto-collecte continue à `100 %` et **gains hors-ligne activés** pour ce secteur.
+- Un tap accélère le cycle de 18 points ou récolte le gain disponible. Le manager du secteur automatise la collecte et débloque un pouvoir temporaire. Le HUD affiche le revenu automatique.
+- Les spécialistes multiplient les gains entre eux. Le second emplacement se débloque au niveau 25 ou via Double affectation. Les doublons augmentent le rang.
+- Les coffres Standard, Or et Légendaire donnent respectivement un spécialiste Commun ou mieux, Épique ou mieux, et Légendaire garanti. La vidéo donne Rare ou mieux.
+- Dès 1 M $ de revenus sur la partie active, le prestige attribue la partie entière de `5 × √(revenus / 1 M)` Actions. Une vidéo ajoute exactement 25 %, fractions incluses. Chaque Action rapporte +10 % à vie, ou +12 % avec Dividende majoré. Les dépenses en Bourse préservent les dividendes.
+- Le prestige réinitialise les constructions, les modules, les affectations et les managers de la région active, sous réserve de Cadres fidèles. Les autres régions, les accès, les Actions, les spécialistes, le portefeuille, la recherche et les avantages permanents sont conservés.
+- Les régions partagent la topographie et les transports. La Vallée favorise la population, la Baie le commerce et le Plateau la production énergétique et la recherche.
 
-### 3.2 Spécialistes (`×1,5` à `×20`) — `config/specialists.ts`
-- **Commun** (`×1,5`) : *Contremaître*, *Contrôleur Ferroviaire*, *Analyste Junior*
-- **Rare** (`×2` / `×2,5` / `×3`) : *Ingénieur en Chef*, *Pilote d'Élite*, *Officier Stratège*
-- **Épique** (`×5` / `×7` / `×10`) : *Directeur Portuaire*, *Architecte Urbain*, *Directeur de la Défense*
-- **Légendaire** (`×20`) : *Magnat de l'Aviation*, *Ministre des Finances*, *Visionnaire Industriel*
-- **2 emplacements** par bâtiment (Slot 1 dès Niv. 1 ; Slot 2 dès Niv. 25 ou immédiatement via la recherche *Double affectation*).
-- **Doublons** : fusion automatique vers le Rang supérieur (`+25 %` de multiplicateur par rang).
+## 4. Absences et vidéos
 
-### 3.3 Formule de revenus transparente (`engine/formulas.ts`)
-$$\text{Revenu/cycle} = \text{Base}(\text{niv.}) \times M_{\text{paliers}} \times M_{\text{spécialistes}} \times M_{\text{défense}} \times M_{\text{recherche}} \times M_{\text{capitole}} \times M_{\text{transports}} \times M_{\text{énergie}} \times M_{\text{boost}} \times M_{\text{événement}}$$
+Les managers produisent hors ligne après 30 secondes d’absence. Le calcul intègre le prestige, les bonus régionaux et les durées restantes des pouvoirs et multiplicateurs. Le rendement initial de 65 % passe à 80 % avec Veille automatisée, à 85 % avec Direction permanente et à 100 % avec les deux. Le plafond reste fixé à deux heures. La vidéo double le montant obtenu.
 
----
-
-## 4. Arbre de Recherche, 4 Ères & Placements AdMob
-- **4 Ères** : Avant-poste (`0`), Cité en essor (`100` → `+50 Hub`), Métropole (`500` → `+120 Hub`), Capitale Stratégique (`2 500+` → `+300 Hub`).
-- **6 Technologies (PR)** : *Cadences optimisées* (`+25 %` vitesse), *Achats groupés* (`-15 %` coûts), *Logistique Express* (`+50 %` transports + vitesse train), *Veille automatisée* (`+4 h` hors-ligne), *Double affectation* (`+1` slot spécialiste), *Économie de Capitale* (`+60 %` global).
-- **Placements `AdManager` (Vidéos Récompensées)** :
-  1. `terracity_boost_x2` — Boost revenus `×2` (`2 min`)
-  2. `terracity_specialist_chest` — Coffre Spécialiste `Rare+`
-  3. `terracity_daily_x2` — Doubler la récompense quotidienne
-  4. `terracity_offline_x2` — Doubler les gains hors-ligne
-- **Pièces Hub** : Boost `×5` (`20 Hub`, `3 min`), Coffre Épique (`35 Hub`).
+Les autres vidéos offrent +2 h de revenus ×2 dans la limite de 12 h, un coffre Rare+ toutes les 30 minutes, une offre VIP de 15 minutes de revenus toutes les 3 à 4 minutes, la recharge d’un manager ou +25 % d’Actions. Les récompenses quotidiennes et le saut publicitaire de 30 minutes restent disponibles.

@@ -1,19 +1,31 @@
+import { syncDeviceClock } from './core/security/deviceClock';
 import { useEffect } from 'react';
 import { AdSimulationModal, adManager } from '@core/index';
 import { TerraCityGame } from '@games/terracity';
 
-/**
- * Coquille racine mobile-first (format portrait 9:16 centré sur écran desktop).
- *
- * TODO(CODEX): En Phase 2 :
- * 1. Ajouter l'écran d'accueil du Hub (`src/core/components/HubHome.tsx`) avec navigation
- *    entre TerraCity Idle et le futur Match-3 Candivelle (`src/games/candivelle/`).
- * 2. Ajouter le bouton retour matériel Android (`@capacitor/app`).
- * 3. Activer `adManager.showBanner()` en tenant compte de la safe-area basse Android.
- */
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { useCityStore } from './games/terracity/store/useCityStore';
+
 export default function App() {
   useEffect(() => {
     void adManager.initialize();
+    if (!Capacitor.isNativePlatform()) return;
+    void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+    let active = true;
+    const listener = NativeApp.addListener('appStateChange', async ({ isActive }) => {
+      active = isActive;
+      if (!isActive) useCityStore.getState().pause();
+      else {
+        await syncDeviceClock();
+        if (active && document.querySelector('.city-nav')) useCityStore.getState().resume();
+      }
+    });
+    return () => {
+      active = false;
+      void listener.then((l) => l.remove());
+    };
   }, []);
 
   return (

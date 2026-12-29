@@ -2,7 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig({
+import { adEnv } from './scripts/ad-env.mjs';
+export default defineConfig(({ mode }) => ({
+  define: { 'import.meta.env.VITE_ADMOB_LIVE': JSON.stringify(String(adEnv(mode).live)) },
   plugins: [react()],
   resolve: {
     alias: {
@@ -28,4 +30,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

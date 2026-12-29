@@ -112,3 +112,23 @@ it('ajoute les satellites par deux et produit des géométries finies', () => {
       }
   }
 });
+
+it('garde les silhouettes des quatre monuments dans leur îlot à chaque palier, hors pontons', () => {
+  for (const id of NEW_SECTORS) {
+    const [width, depth] = BUILDINGS[id].footprint;
+    const silhouettes = new Set<string>();
+    for (const tier of [1, 2, 3, 4, 5, 6] as const) {
+      const g = createLandmark(id, tier);
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      const label = id + ' / ' + tier;
+      expect(Math.max(-min.x, max.x), label).toBeLessThanOrEqual(width / 2 + 0.1);
+      expect(max.z, label).toBeLessThanOrEqual(depth / 2 + 0.1);
+      expect(min.z, label).toBeGreaterThanOrEqual(id === 'resort' && tier >= 4 ? -10.3 : -depth / 2 - 0.1);
+      expect(g.attributes.normal.array.every(Number.isFinite), label).toBe(true);
+      silhouettes.add([max.y, g.attributes.position.count].join('/'));
+      g.dispose();
+    }
+    expect(silhouettes.size, id).toBe(6);
+  }
+});

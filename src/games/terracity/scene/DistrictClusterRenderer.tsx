@@ -88,6 +88,7 @@ export function landmarkHeight(id: BuildingId, t: number) {
   return heights[id];
 }
 export function satelliteWidth(id: BuildingId) {
+  if (id === 'resort') return 4.38;
   const water = id === 'port' || id === 'energy';
   return id === 'business'
     ? 3.88
@@ -98,6 +99,72 @@ export function satelliteWidth(id: BuildingId) {
         : ['commercial', 'cityhall'].includes(id)
           ? 2.08
           : 2.72;
+}
+// The outer pavilions share the landmark's materials and skyline.
+const spire = new T.ConeGeometry(1, 1, 10);
+const cupola = new T.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+function pavilion(
+  b: Batch,
+  id: BuildingId,
+  x: number,
+  z: number,
+  w: number,
+  h: number,
+  t: number,
+  i: number,
+) {
+  const stone = '#ffebc5',
+    blue = '#087e99',
+    gold = '#ecaa36',
+    tile = '#d8491e';
+  const r = w * 0.39;
+  b.box(x, 0.12, z, w, 0.24, w, '#87b64b');
+  if (id === 'park' || id === 'culture') {
+    const castle = id === 'park',
+      roof = castle ? 2.54 : 1.04,
+      top = h - roof - 0.39;
+    b.disk(x, top / 2, z, r, top, stone);
+    for (let j = 0; j < 6; j++) {
+      const a = (j * Math.PI) / 3;
+      b.box(x + r * Math.sin(a), top * 0.55, z + r * Math.cos(a), 0.38, top * 0.49, 0.11, blue, 0, a);
+    }
+    for (const y of [0.49, top * 0.84, top]) b.disk(x, y, z, r + 0.09, 0.21, gold);
+    b.shape(
+      castle ? spire : cupola,
+      x,
+      top + (castle ? roof / 2 : 0),
+      z,
+      r + 0.14,
+      roof,
+      r + 0.14,
+      castle && i % 2 ? tile : blue,
+    );
+    b.disk(x, h - 0.21, z, 0.14, 0.42, gold);
+  } else if (id === 'resort') {
+    const top = h - 1.1;
+    b.disk(x, top / 2, z, r, top, blue);
+    for (let j = 0; j < 7; j++) {
+      const a = (j * 2 * Math.PI) / 7;
+      b.disk(x + r * Math.cos(a), top / 2, z + r * Math.sin(a), 0.12, top, stone);
+    }
+    if (i % 2 === 0) b.box(x, top * 0.38, z + 0.34, w * 0.8, top * 0.76, w * 0.62, stone);
+    for (let y = 0.39; y < top; y += 1.69) b.disk(x, y, z, r + 0.17, 0.34, stone);
+    b.disk(x, top, z, r + 0.19, 0.34, stone);
+    b.shape(spire, x, top + 0.61, z, r + 0.14, 0.97, r + 0.14, tile);
+  } else {
+    const top = h - 1.45;
+    b.box(x, top / 2, z, w * 0.73, top, w * 0.68, stone);
+    for (const a of [-1, 1]) {
+      b.box(x, top * 0.52, z + a * w * 0.342, w * 0.47, top * 0.88, 0.12, i % 2 ? '#c4182c' : blue);
+      b.box(x + a * w * 0.37, top * 0.52, z, 0.12, top * 0.88, w * 0.42, blue);
+    }
+    for (let y = 0.45; y < top; y += 1.9) b.box(x, y, z, w * 0.81, 0.24, w * 0.76, stone);
+    b.box(x, top, z, w * 0.91, 0.31, w * 0.85, gold);
+    b.disk(x, top + 0.69, z, 0.08, 1.35, blue);
+    b.box(x + 0.46, top + 1.07, z, 0.91, 0.72, 0.12, '#d81c24');
+  }
+  if (t >= 3) b.tree(x - w * 0.36, z + w * 0.33, 0.56, i % 2 === 0);
+  if (t >= 5) b.tree(x + w * 0.36, z - w * 0.33, 0.39);
 }
 export function clusterGeometry(id: BuildingId, t: VisualTier) {
   const b = new Batch(),
@@ -113,8 +180,21 @@ export function clusterGeometry(id: BuildingId, t: VisualTier) {
       for (const a of [-1, 1]) box(x + a * 2, 0.42, z - 3, 0.14, 0.62, 1.4, '#fff5dc');
       box(x, 0.25, z - 3, 0.08, 0.04, 3, '#ffffff');
     }
+    if (['park', 'culture', 'resort', 'stadium'].includes(id)) {
+      pavilion(
+        b,
+        id,
+        x,
+        z,
+        w,
+        landmarkHeight(id, t) * [0.64, 0.61, 0.68, 0.62, 0.65, 0.63, 0.61, 0.62][i],
+        t,
+        i,
+      );
+      return;
+    }
     const wall = glass
-      ? ['business', 'resort', 'stadium', 'park', 'culture'].includes(id)
+      ? id === 'business'
         ? ['#15597b', hue, '#467581', '#2f8197'][i % 4]
         : '#107f99'
       : i % 2
@@ -149,26 +229,10 @@ export function clusterGeometry(id: BuildingId, t: VisualTier) {
       for (const a of [-1, 1])
         box(x + a * d * 0.25, top + 0.43, z - 0.18, d * 0.65, 0.22, d * 0.98, roof, 0, 0, -a * 0.51);
     }
-    if (id === 'culture' || (id === 'business' && i % 3 === 0)) {
+    if (id === 'business' && i % 3 === 0) {
       for (const a of [-1, 0, 1])
         b.disk(x + a * d * 0.36, top * 0.38, z + d * 0.43, 0.105, top * 0.76, '#ffecbb');
       box(x, top * 0.76, z + d * 0.43, d, 0.23, 0.55, '#ffda82');
-    } else if (id === 'resort' || id === 'park') {
-      for (const a of [-2, -1, 0, 1, 2])
-        box(
-          x + (a * d) / 5,
-          top * 0.48,
-          z + d * 0.43,
-          d / 5,
-          0.22,
-          0.62,
-          a % 2 ? '#ffffff' : id === 'park' ? '#ff5258' : '#f1ae42',
-          0.22,
-        );
-      if (glass) b.disk(x, top + 0.55, z - 0.18, 0.58, 0.14, id === 'park' ? '#ffd441' : '#25ddea');
-    } else if (id === 'stadium') {
-      for (const a of [-1, 1])
-        box(x + a * d * 0.31, top / 2, z + d * 0.43, 0.27, top, 0.18, i % 2 ? '#ff663e' : '#ffe689');
     }
     if (t >= 3) {
       b.tree(x - w * 0.4, z + w * 0.33, 0.29, true);

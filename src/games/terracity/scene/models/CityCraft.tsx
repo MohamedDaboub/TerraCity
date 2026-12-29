@@ -467,6 +467,7 @@ export function createLandmark(id: BuildingId | 'bridge', tier: VisualTier) {
   }
   return b.geometry();
 }
+const makeBatch = () => new Batch();
 export function Landmark({ id, tier }: { id: BuildingId | 'bridge'; tier: VisualTier }) {
   const geometry = useMemo(() => createLandmark(id, tier), [id, tier]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -475,7 +476,9 @@ export function Landmark({ id, tier }: { id: BuildingId | 'bridge'; tier: Visual
       <mesh geometry={geometry} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.71} />
       </mesh>
-      {((id === 'park' && tier >= 2) || (id === 'resort' && tier >= 4)) && <LeisureMotion id={id} t={tier} />}
+      {((id === 'park' && tier >= 2) || (id === 'resort' && tier >= 4)) && (
+        <LeisureMotion makeBatch={makeBatch} id={id} t={tier} />
+      )}
     </group>
   );
 }

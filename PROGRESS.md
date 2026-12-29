@@ -56,3 +56,4 @@
 - [x] Terre 0.8.0 · Quartiers · Étape 4. 48 modules et 16 managers avec portraits et pouvoirs, 750 entrées EN et AR sur les libellés français. 35 tests passés. Contrôle Chrome 390 × 844 des deux rives, des paliers 10 à 100, des quatre nouveautés et des menus avec RTL. Fréquence d’images sur téléphone physique à mesurer. Build TypeScript et Vite réussi.
 - Synchronisation Capacitor Android réussie après le build des quartiers.
 - Miniatures isométriques du stade, du parc, de la marina et du musée. Planche WebP en quatre cases, vérifiée dans Ville et Prestige en 390 × 844. 35 tests réussis.
+- Terre 0.8.0 · Modèles 3D du stade, du parc, de la marina et du musée harmonisés avec les miniatures. Pavillons, animations, cadrage et vérification des six paliers. Chrome 390 × 844, 36 tests et build local réussis.

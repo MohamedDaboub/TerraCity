@@ -110,7 +110,7 @@ function CameraBoundsGuard({
       const [x, , z] = getMapDefinition(useCityStore.getState().activeMapId).layout[selected].position;
       // Garder le centre du terrain sur l’axe de vue, au-dessus de la fiche.
       const size: Partial<Record<BuildingId, number>> = {
-        stadium:1.94,park:2.1,resort:1.6,culture:1.44,
+        stadium: 1.53, park: 1.58, resort: 1.31, culture: 1.04,
         airport: 2.95,
         dam: 1.94,
         energy: 2.05,
@@ -123,7 +123,7 @@ function CameraBoundsGuard({
         Math.max(0, tier - 1) * (selected === 'business' ? 0.26 : selected === 'commercial' ? 0.16 : 0.073);
       const coast = selected === "resort" ? -1 : 1;
       controls.target.set(x + 2.55 * scale, 0, z + coast * 5.1 * scale);
-      controls.object.position.set(x + 17.5 * scale, 29 * scale, z + coast * 35 * scale);
+      controls.object.position.set(x + 17.5 * scale, (selected === "stadium" ? 37 : 29) * scale, z + coast * 35 * scale);
       controls.update();
     } else overview();
     const zoom = (event: Event) => {

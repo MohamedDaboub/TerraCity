@@ -116,7 +116,7 @@ export function BuildingMesh({
     />
   );
 
-  const markerHeight = tier && ['culture','park','stadium','resort'].includes(definition.id)?landmarkHeight(definition.id,tier)+1.4:
+  const markerHeight = tier && ['culture','park','stadium','resort'].includes(definition.id)?landmarkHeight(definition.id,tier)+3.6:
     definition.id === 'dam' && tier > 0
       ? 13
       : tier === 0

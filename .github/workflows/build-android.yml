@@ -66,7 +66,7 @@ jobs:
           npm run build
           # Le script appelle cap add android si nécessaire, écrit la version et le manifeste puis cap sync android.
           node scripts/android.mjs
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
           chmod +x android/gradlew
       - name: Construire l’APK de test
         run: |

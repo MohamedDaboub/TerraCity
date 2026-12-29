@@ -39,7 +39,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - name: Préparer la version
         env:
           REQUEST_VERSION: ${{ inputs.version }}
@@ -67,12 +66,13 @@ jobs:
           npm run build
           # Le script appelle cap add android si nécessaire, écrit la version et le manifeste puis cap sync android.
           node scripts/android.mjs
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
           chmod +x android/gradlew
       - name: Construire l’APK de test
         run: |
           cd android
           ./gradlew --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
           mkdir -p ../apk
           cp app/build/outputs/apk/debug/app-debug.apk "../apk/TerraCity-v$VERSION-debug.apk"
       - name: Publier le debug

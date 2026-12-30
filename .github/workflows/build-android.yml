@@ -114,11 +114,16 @@ jobs:
           "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
           cert=$("$tools/apksigner" verify --verbose --print-certs "$apk")
           echo "$cert"
-          grep -Fxq 'Signer #1 certificate SHA-256 digest: a37b80277094c21467a904d63d584f371fc1b5753d8fcaedfa0e31e446e41d59' <<< "$cert"
+          grep -Fxq 'Number of signers: 1' <<< "$cert"
+          expected=a37b80277094c21467a904d63d584f371fc1b5753d8fcaedfa0e31e446e41d59
+          actual=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$cert" | sort -u)
+          [[ "$actual" == "$expected" ]] || { echo "::error::Certificat Android inattendu"; exit 1; }
           package=com.terracity.idle
           if [[ "$MODE" == release ]]; then package="$package.stable"; fi
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
-          grep -F "package: name='$package' versionCode='$((8 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/manifest.txt"
+          head -1 "$RUNNER_TEMP/manifest.txt"
+          grep -F "package: name='$package'" "$RUNNER_TEMP/manifest.txt"
+          grep -F "versionCode='$((8 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/manifest.txt"
       - name: Publier la release signée
         if: env.MODE != 'debug'
         uses: actions/upload-artifact@v6

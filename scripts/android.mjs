@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { adEnv } from './ad-env.mjs';
 const { app } = adEnv('production');
@@ -51,9 +51,34 @@ if (!main.includes(registration)) {
     activity,
     main.replace(
       'super.onCreate(savedInstanceState);',
-      registration + '\n        super.onCreate(savedInstanceState);'
-    )
+      registration + '\n        super.onCreate(savedInstanceState);',
+    ),
   );
 }
 copyFileSync('scripts/TerraClock.java', java + 'TerraClock.java');
+// Install the same artwork after every fresh Capacitor generation, including CI.
+const res = 'android/app/src/main/res';
+mkdirSync(res + '/drawable-nodpi', { recursive: true });
+copyFileSync('public/terracity/logo.png', res + '/drawable-nodpi/terracity_logo.png');
+const adaptiveIcon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@color/terra_navy"/>
+  <foreground><inset android:drawable="@drawable/terracity_logo" android:inset="20%"/></foreground>
+</adaptive-icon>`;
+writeFileSync(
+  res + '/values/terra_colors.xml',
+  '<resources><color name="terra_navy">#021E40</color></resources>',
+);
+for (const name of ['ic_launcher', 'ic_launcher_round']) {
+  writeFileSync(res + '/mipmap-anydpi-v26/' + name + '.xml', adaptiveIcon);
+}
+const styles = res + '/values/styles.xml';
+writeFileSync(
+  styles,
+  readFileSync(styles, 'utf8').replace(
+    '<item name="android:background">@drawable/splash</item>',
+    `<item name="android:background">@color/terra_navy</item>
+        <item name="windowSplashScreenBackground">@color/terra_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>`,
+  ),
+);
 cap('sync', 'android');

@@ -381,6 +381,25 @@ export function getCostDiscountMultiplier(
   return Math.max(0.45, 1 - energyDisc - researchDisc - Math.min(0.12, levels.culture * 0.004));
 }
 
+// Individually tuned curves: premium at level 2, then long-term growth past 80.
+const progression: Record<BuildingId, [number, number]> = {
+  residential: [0, 3.8],
+  commercial: [0.02, 3.84],
+  defense: [0.04, 3.88],
+  culture: [0.06, 3.91],
+  dam: [0.08, 3.95],
+  stadium: [0.1, 3.98],
+  station: [0.12, 4.01],
+  port: [0.14, 4.04],
+  park: [0.16, 4.08],
+  business: [0.18, 4.11],
+  hospital: [0.2, 4.14],
+  resort: [0.22, 4.17],
+  energy: [0.24, 4.2],
+  research: [0.26, 4.23],
+  airport: [0.28, 4.26],
+  cityhall: [1, 4.6],
+};
 export function getUpgradeCost(
   buildingId: BuildingId,
   currentLevel: number,
@@ -391,15 +410,20 @@ export function getUpgradeCost(
   const def = BUILDINGS[buildingId];
   if (currentLevel === 0) return def.baseCost;
   const discountMult = getCostDiscountMultiplier(levels, unlockedResearch, modules);
-  // Preserve construction costs. Past 80 a power curve replaces compound growth to keep 5000 attainable.
-  const n = Math.max(0, currentLevel);
+  const n = Math.max(1, currentLevel);
+  const [premium, exponent] = progression[buildingId];
   const ramp = Math.min(n, 80);
   const raw =
-    def.baseCost *
-    def.growth ** ramp *
-    (1 + Math.max(0, ramp - 5) * 0.012) *
-    Math.max(1, n / 80) ** 4.65 *
-    discountMult;
+    buildingId === 'cityhall'
+      ? def.baseCost * (1 + premium + discountMult * (n - 1) * (1 + (n - 1) / 5) ** (exponent - 1))
+      : def.baseCost *
+        (1 +
+          discountMult *
+            ((1 + premium) *
+              def.growth ** ramp *
+              (1 + Math.max(0, ramp - 5) * 0.012) *
+              Math.max(1, n / 80) ** exponent -
+              1));
   return Math.max(1, Math.floor(raw));
 }
 
@@ -435,7 +459,8 @@ export function getBulkUpgradeCost(
       unlockedResearch,
       modules,
     );
-    const next = totalCost + (level === 0 ? cost : Math.max(1, Math.floor(cost * factor)));
+    const fixed = level === 0 ? cost : BUILDINGS[buildingId].baseCost * (buildingId === 'cityhall' ? 2 : 1);
+    const next = totalCost + (factor === 1 ? cost : fixed + Math.round((cost - fixed) * factor));
     if (mode === 'max' && next > budget && count > 0) break;
     totalCost = next;
     count++;
@@ -526,6 +551,10 @@ export function getBuildingSpecialistMultiplier(
   return assigned.reduce((acc, s) => acc * getSpecialistMultiplier(s.id, s.rank), 1);
 }
 
+// Soften the three stacking city-wide bonuses past the first ten levels.
+function cityBonus(level: number) {
+  return 0.08 * Math.min(level, 10) + 0.8 * Math.log1p(Math.max(0, level - 10) / 10);
+}
 export function getBuildingCycleBreakdown(params: {
   buildingId: BuildingId;
   levels: BuildingLevels;
@@ -590,14 +619,14 @@ export function getBuildingCycleBreakdown(params: {
   const isTransport = buildingId === 'station' || buildingId === 'port' || buildingId === 'airport';
   const researchBoom = hasResearch(unlockedResearch, 'global_boom') ? 1.6 : 1;
   const transportTech = isTransport && hasResearch(unlockedResearch, 'train_express') ? 1.5 : 1;
-  const researchMult = (1 + Math.max(0, levels.research) * 0.08) * researchBoom * transportTech;
+  const researchMult = (1 + cityBonus(levels.research)) * researchBoom * transportTech;
 
-  const cityHallMult = buildingId === 'cityhall' ? 1 : 1 + Math.max(0, levels.cityhall) * 0.08;
+  const cityHallMult = buildingId === 'cityhall' ? 1 : 1 + cityBonus(levels.cityhall);
   const stationSyn = getBuildingModuleEffects('station', modules).commerceSynergyPct;
   const portSyn = getBuildingModuleEffects('port', modules).commerceSynergyPct;
   const transportMult =
     buildingId === 'commercial' || buildingId === 'business'
-      ? 1 + Math.max(0, levels.station) * 0.08 + (stationSyn + portSyn) / 100
+      ? 1 + cityBonus(levels.station) + (stationSyn + portSyn) / 100
       : 1;
 
   const power = params.power ?? getPowerGridStats(levels, modules, params.managerPowers, params.now);

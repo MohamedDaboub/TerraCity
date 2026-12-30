@@ -15,11 +15,24 @@
   padding-top: max(22px, env(safe-area-inset-top));
   padding-bottom: 32px;
 }
+.game-brand {
+  display:flex;
+  align-items:center;
+  gap:clamp(10px,3vw,16px);
+  transform:rotate(-4deg);
+  margin-top:10px;
+}
+.game-brand img {
+  width:clamp(54px,18vw,82px);
+  height:auto;
+  border-radius:23%;
+  border:3px solid #fff3c9;
+  box-shadow:0 4px 0 #10384d,0 8px 14px #042c4870;
+}
 .coast h1 {
-  transform: rotate(-5deg);
   color: white;
   letter-spacing: -0.06em;
-  font-size: clamp(50px, 16vw, 76px);
+  font-size: clamp(40px, 13vw, 64px);
   font-weight: 1000;
   line-height: 1;
   text-shadow:
@@ -173,7 +186,7 @@
     margin-top: 5px;
   }
   .coast h1 {
-    font-size: 51px;
+    font-size: min(13vw,51px);
   }
   .coach {
     bottom: 84px;

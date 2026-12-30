@@ -122,7 +122,7 @@ it('applique le tarif exact en mode Max et collecte le cycle prêt à l’embauc
   get().tick(2.5);
   expect(get().budget - budget).toBe(10);
   expect(get().activateManagerPower('residential')).toBe(true);
-  city.setState({ buyMode: 'max', budget: 32 });
+  city.setState({ buyMode: 'max', budget: 45 });
   expect(get().upgradeBuilding('residential')).toBe(true);
   expect(get().levels.residential).toBe(3);
   expect(get().budget).toBe(0);

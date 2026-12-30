@@ -9,6 +9,7 @@
     "dev": "vite",
     "publier": "node scripts/publier.mjs",
     "test": "vitest run",
+    "simuler": "vitest run tests/balance.test.ts --silent=false --disableConsoleIntercept",
     "android:sync": "npm run build && node scripts/android.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

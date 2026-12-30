@@ -94,7 +94,7 @@ export const CATEGORY_TABS: readonly { id: BuildingCategory; label: string }[] =
 
 /**
  * Échelle exponentielle calibrée jusqu'à 1,00 Trillion $ (Capitole Niv. 1) !
- * Coût par niveau = `baseCost * growth^niveau`.
+ * Le prix de construction est fixe. Voir getUpgradeCost pour la courbe propre à chaque bâtiment.
  */
 export const BUILDINGS: Record<BuildingId, BuildingDefinition> = {
   residential: {

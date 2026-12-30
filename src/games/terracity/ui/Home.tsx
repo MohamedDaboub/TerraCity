@@ -130,10 +130,11 @@ export function Home({ play }: { play: (tutorial?: boolean) => void }) {
     <div className="landing safe-bottom">
       <div className="coast">
         <LanguagePicker />
-        <h1 dir="ltr">
+        <div dir="ltr" className="game-brand"><img src="/terracity/logo.png" width="72" height="72" alt="" />
+        <h1>
           Terra<span>City</span>
           <small>IDLE</small>
-        </h1>
+        </h1></div>
       </div>
       <div className="home-actions">
         {notice && (

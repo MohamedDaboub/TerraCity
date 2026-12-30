@@ -168,5 +168,7 @@ jobs:
           printf '%s\n\n' "Téléchargez **TerraCity-v$VERSION-release.apk** ci-dessous." "Installez cette mise à jour sur TerraCity Stable sans désinstaller le jeu. Depuis TerraCity Idle, transférez votre partie une fois via Sauvegarde & transfert." "Code Android $((8 + GITHUB_RUN_NUMBER)) · SHA-256 du fichier $(sha256sum "$file" | cut -d' ' -f1)" > notes.md
           if [[ "$VERSION" == 0.8.1 ]]; then
             printf '%s\n' '## Nouveautés de la 0.8.1' '- Nouvelle rive avec 16 îlots et accès rapide sur la carte.' '- Six évolutions par secteur et cinq étapes entre deux transformations.' '- 14 succès permanents avec récompenses et bonus vidéo facultatif.' '- Niveaux plus lisibles et progression économique rééquilibrée.' >> notes.md
+          elif [[ "$VERSION" == 0.8.2 ]]; then
+            printf '%s\n' '## Nouveautés de la 0.8.2' '- Chaque bâtiment a sa propre courbe de prix. Le Capitole coûte 1 T puis 2 T.' '- Bonus de revenus et gains de prestige rééquilibrés pour prolonger la progression jusqu’au niveau 5 000.' '- Nouveau logo TerraCity sur Android et dans le jeu.' >> notes.md
           fi
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "TerraCity Stable $VERSION — La Terre" --notes-file notes.md --generate-notes

@@ -47,7 +47,9 @@ export const PRESTIGE_UPGRADES: readonly PrestigeUpgradeDefinition[] = [
 
 export function calculateClaimableShares(runEarned: number): number {
   if (!Number.isFinite(runEarned) || runEarned < PRESTIGE_UNLOCK_RUN_EARNED) return 0;
-  return Math.max(1, Math.floor(Math.sqrt(runEarned / PRESTIGE_UNLOCK_RUN_EARNED) * 5));
+  // Five shares at the first million, then five more per tenfold increase.
+  // Existing shares and the dividend per share never change.
+  return Math.floor(5 + 5 * Math.log10(runEarned / PRESTIGE_UNLOCK_RUN_EARNED));
 }
 
 export function getPrestigeMultiplier(

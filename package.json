@@ -1,7 +1,7 @@
 {
   "name": "terracite-hub",
   "private": true,
-  "version": "0.8.1",
+  "version": "0.8.2",
   "versionCode": 8,
   "type": "module",
   "description": "Hub multi-jeux mobile-first en français (TerraCity Idle & futurs jeux) prêt pour Capacitor Android et AdMob.",

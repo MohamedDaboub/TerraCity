@@ -28,7 +28,12 @@ function grid(xs: number[], zs: number[]) {
   }
 }
 grid([-54, -16, 16, 46, 74, 102], [-46, -22, 2, 22]);
-grid([-76, -42, 0, 42, 76], [96, 132]);
+export const southAvenues = [-130,-100,-76,-42,0,42,76,100,130];
+grid(southAvenues,[96,132,162,192]);
+export function southLot(index:number){
+ const i=index%8;
+ return {x:(southAvenues[i]+southAvenues[i+1])/2,z:index<8?147:177};
+}
 // Les embranchements divisent explicitement les avenues pour éviter deux chaussées superposées.
 function splitStreet(x: number, z: number) {
   const index = streets.findIndex(

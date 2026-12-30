@@ -404,6 +404,13 @@ export function createLandmark(id: BuildingId | 'bridge', tier: VisualTier) {
     }
     for (let j = -2; j <= 2; j++) box(j * 1.66, 2.75, 3.19, 0.34, 4.9, 0.4, white);
   } else if (id === 'defense') {
+    // Mâts de communication et panneaux radar
+    for(let i=1;i<tier;i++){
+      const x=-6+2.7*i;
+      disk(x,6.96,-3,.12,3,ink);
+      box(x,8.48,-3,1.66,1.4,.33,sea,0,.4);
+      disk(x,9.3,-3,.18,.25,gold);
+    }
     for (let j = 0; j < 4; j++) box(-5.4 + j * 2.09, 3.76, 2.4, 1.4, 1.13, 0.21, '#65c9d8');
     box(-2.2, 5.52, -0.8, 8.98, 0.31, 6.62, gold);
     disk(-3, 6.45, -1, 1.57, 2.12, ink);
@@ -412,6 +419,12 @@ export function createLandmark(id: BuildingId | 'bridge', tier: VisualTier) {
     disk(-3, 9.86, -1, 0.1, 2.4, white);
     box(-2.23, 10.41, -1, 1.45, 0.84, 0.13, '#1662ce');
   } else if (id === 'dam') {
+    for(let i=1;i<tier;i++){
+      const x=(i-1)*3.65-7.3;
+      box(x,9.61,-.3,3.2,2,2.4,white);
+      box(x,9.83,.96,2.95,.96,.2,sea);
+      box(x,10.69,-.3,3.53,.32,2.82,tile);
+    }
     for (const a of sides) {
       for (const x of [8.78, 3.58]) {
         box(a * x, 4.11, 3.18, 1.42, 7.63, 1.5, '#edd3a6', -0.19);
@@ -433,6 +446,11 @@ export function createLandmark(id: BuildingId | 'bridge', tier: VisualTier) {
       for (let i = 0; i < 4; i++) b.tree(a * (16.8 + i * 1.3), 2 + i * 0.9, 1.34 + i * 0.31, true);
     }
   } else if (id === 'port') {
+    for(let i=1;i<tier;i++){
+      const x=-8.64+(i-1)%3*3.12, y=5.9+Math.floor((i-1)/3)*1.58;
+      box(x,y,1.23,2.91,1.55,3.48,i%2?tile:sea);
+      for(const dx of [-1,0,1])box(x+dx,y,3,.11,1.54,.12,white);
+    }
     box(-5.5, 4.91, 1.5, 8.85, 0.44, 6.65, white);
     for (let j = 0; j < 3; j++) {
       box(-8.1 + 2.55 * j, 1.85, 4.65, 2.12, 3, 0.16, sea);
@@ -440,6 +458,12 @@ export function createLandmark(id: BuildingId | 'bridge', tier: VisualTier) {
     }
     for (let i = 0; i < 16; i++) box(i * 1.3 - 9.75, 0.33, 7, 0.98, 0.2, 0.41, i % 2 ? ink : gold);
   } else if (id === 'airport') {
+    for(let i=1;i<tier;i++){
+      const x=-11+i*3;
+      box(x,3.11,2.51,2.63,1.75,4.52,white);
+      box(x,3.32,2.51,2.75,.7,4.68,sea);
+      box(x,4.04,2.51,2.8,.22,4.7,gold);
+    }
     for (let i = -4; i <= 4; i++) box(-2 + 2.04 * i, 2.5, 0.8, 0.24, 4.52, 0.25, trim);
     box(-2, 4.98, -2, 19.5, 0.24, 6.7, gold);
     b.shape(pillar, -2, 5, -2, 2.43, 14, 2.43, sea, 0, 0, Math.PI / 2);

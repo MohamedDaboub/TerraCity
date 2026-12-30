@@ -84,8 +84,8 @@ function ProceduralSkyEnvironment({ biome }: { biome: MapBiomeConfig }) {
   );
 }
 
-const TARGET_MAX_X = 94;
-const TARGET_MAX_Z = 145;
+const TARGET_MAX_X = 136;
+const TARGET_MAX_Z = 202;
 const TARGET_MIN_Z = -68;
 const startTarget = new THREE.Vector3(0, 0, 8);
 
@@ -127,10 +127,16 @@ function CameraBoundsGuard({
       controls.update();
     } else overview();
     const zoom = (event: Event) => {
-      const factor = (event as CustomEvent<number>).detail;
+      const factor = (event as CustomEvent<number|'south'>).detail;
+      if(factor==='south'){
+        controls.target.set(0,0,154);
+        controls.object.position.set(17,145,288);
+        controls.update();
+        return;
+      }
       if (!factor) return overview();
       const offset = controls.object.position.clone().sub(controls.target);
-      const distance = THREE.MathUtils.clamp(offset.length() * factor, 24, 215);
+      const distance = THREE.MathUtils.clamp(offset.length() * factor, 24, 295);
       controls.object.position.copy(controls.target).add(offset.setLength(distance));
       controls.update();
     };
@@ -267,7 +273,7 @@ function SceneContents() {
         enableZoom
         zoomSpeed={0.95}
         minDistance={24}
-        maxDistance={215}
+        maxDistance={295}
         minPolarAngle={0.38}
         maxPolarAngle={1.1}
         touches={{

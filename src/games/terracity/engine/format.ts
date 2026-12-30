@@ -35,6 +35,10 @@ function money(value: number, compact: boolean): string {
   const safe = Number.isFinite(value) ? value : 0;
   const abs = Math.abs(safe);
   const sign = safe < 0 ? '-' : '';
+  if(compact && abs>=1e21) {
+    const n=twoDecimals.format(abs/10**Math.floor(Math.log10(abs)))+'e'+Math.floor(Math.log10(abs));
+    return language==='en'?sign+'$'+n:sign+n+' $';
+  }
 
   if (language === 'en') {
     const unit = compact && SUFFIXES.find(tier => abs >= tier.value);
@@ -67,6 +71,7 @@ export function formatRate(value: number): string {
 
 export function formatMultiplier(value: number): string {
   const safe = Number.isFinite(value) ? value : 1;
+  if(safe>=1e6)return numeric('×'+safe.toExponential(2));
   if (safe >= 1000) return numeric(`×${integer.format(Math.round(safe))}`);
   if (safe >= 100) return numeric(`×${integer.format(Math.round(safe))}`);
   return numeric(`×${oneDecimal.format(safe)}`);

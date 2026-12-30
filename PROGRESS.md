@@ -58,3 +58,4 @@
 - Miniatures isométriques du stade, du parc, de la marina et du musée. Planche WebP en quatre cases, vérifiée dans Ville et Prestige en 390 × 844. 35 tests réussis.
 - Terre 0.8.0 · Modèles 3D du stade, du parc, de la marina et du musée harmonisés avec les miniatures. Pavillons, animations, cadrage et vérification des six paliers. Chrome 390 × 844, 36 tests et build local réussis.
 - Signature permanente configurée pour TerraCity Stable. Installation parallèle aux anciens APK temporaires, contrôle du certificat et code de version automatique dans GitHub Actions.
+- Terre 0.8.1 · Commande de version et publication automatique sur main, rive sud étendue à 16 nouveaux îlots, six évolutions par secteur, cinq étapes par tranche, 14 succès avec récompenses facultativement doublées et textes FR/EN/AR. 40 tests réussis, contrôle visuel Chrome 390 × 844.

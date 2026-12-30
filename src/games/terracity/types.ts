@@ -331,6 +331,8 @@ export interface CitySaveData {
   mapsState: Record<MapId, MapProgressSnapshot>;
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: ResearchNodeDefinition['id'][];
+  records?:Record<string,number>;
+  claimedAchievements?:string[];
   claimedMissionIds: string[];
   dailyStreakDay: number;
   lastDailyClaimDate: string | null;

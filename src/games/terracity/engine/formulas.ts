@@ -33,6 +33,18 @@ export const MIN_OFFLINE_TRIGGER_SEC = 30;
 export const OFFLINE_EFFICIENCY = 0.65;
 export const MAX_BULK_BUY_COUNT = 100;
 
+export const EVOLUTIONS: readonly number[] = [1, 100, 500, 1500, 3000, 5000];
+const stages = EVOLUTIONS.slice(1).flatMap((end, i) => {
+  const start = i === 0 ? 0 : EVOLUTIONS[i];
+  return Array.from({ length: 5 }, (_, k) => start + ((end - start) * (k + 1)) / 5);
+});
+export function phaseAt(level: number) {
+  return level >= 5000 ? 5 : stages.filter((n) => level >= n).length % 5;
+}
+// Five steps in each architectural era. Preserve historical income milestones.
+const EVOLUTION_BONUSES = stages
+  .filter((level) => level !== 100)
+  .map((level) => ({ level, mult: EVOLUTIONS.includes(level) ? 2 : 1.1 }));
 export const LEVEL_MILESTONES: readonly { level: number; mult: number }[] = [
   { level: 10, mult: 2 },
   { level: 25, mult: 2 },
@@ -40,7 +52,8 @@ export const LEVEL_MILESTONES: readonly { level: number; mult: number }[] = [
   { level: 100, mult: 4 },
   { level: 150, mult: 5 },
   { level: 200, mult: 10 },
-] as const;
+  ...EVOLUTION_BONUSES,
+].sort((a, b) => a.level - b.level);
 
 export const ERA_DEFINITIONS: readonly EraDefinition[] = [
   {
@@ -169,14 +182,14 @@ export function getEraById(id: EraId): EraDefinition {
   return ERA_DEFINITIONS[id - 1];
 }
 
-/** 6 paliers visuels 3D : 0 (terrain), 1 (1-9), 2 (10-24), 3 (25-49), 4 (50-99), 5 (100–199), 6 (200+) */
 export function getVisualTier(level: number): VisualTier {
-  if (level <= 0) return 0;
-  if (level < 10) return 1;
-  if (level < 25) return 2;
-  if (level < 50) return 3;
-  if (level < 100) return 4;
-  return level < 200 ? 5 : 6;
+  return EVOLUTIONS.filter((n) => level >= n).length as VisualTier;
+}
+export function evolutionLabel(level: number) {
+  const tier = getVisualTier(level);
+  return tier < 6
+    ? tr('Évolution {}/6 · Prochaine au niv. {}', tier, EVOLUTIONS[tier])
+    : tr('Évolution 6/6 · Métropole');
 }
 
 export function getMilestoneMultiplier(level: number): number {
@@ -208,7 +221,7 @@ export function getNextMilestone(level: number): {
 export function getNextTierLabel(level: number): string | null {
   if (level <= 0) return tr('Construire (Niv. 1)');
   const next = getNextMilestone(level);
-  if (!next) return tr('Méga-structure (Niv. 200+)');
+  if (!next) return tr('Évolution 6/6 · Métropole');
   return tr('Niv. {} : ×{}', next.target, next.mult);
 }
 
@@ -378,7 +391,15 @@ export function getUpgradeCost(
   const def = BUILDINGS[buildingId];
   if (currentLevel === 0) return def.baseCost;
   const discountMult = getCostDiscountMultiplier(levels, unlockedResearch, modules);
-  const raw = def.baseCost * Math.pow(def.growth, Math.max(0, currentLevel)) * discountMult;
+  // Preserve construction costs. Past 80 a power curve replaces compound growth to keep 5000 attainable.
+  const n = Math.max(0, currentLevel);
+  const ramp = Math.min(n, 80);
+  const raw =
+    def.baseCost *
+    def.growth ** ramp *
+    (1 + Math.max(0, ramp - 5) * 0.012) *
+    Math.max(1, n / 80) ** 4.65 *
+    discountMult;
   return Math.max(1, Math.floor(raw));
 }
 
@@ -431,11 +452,21 @@ export function managerEffects(id: BuildingId, powers?: Powers, now = Date.now()
   };
 }
 
-export function getPopulation(levels: BuildingLevels, mapId?: MapId, modules?: BuildingModulesState): number {
-  let residentialPop = 0;
-  for (let i = 1; i <= Math.max(0, levels.residential); i += 1) {
-    residentialPop += 14 + Math.floor(4.2 * Math.pow(i, 1.15));
+// Cache exact increments for ordinary play and avoid an unbounded loop on imported levels.
+const populationTotals = [0];
+function populationAt(level: number) {
+  const n = Math.max(0, Math.floor(level)),
+    limit = Math.min(n, 20000);
+  for (let i = populationTotals.length; i <= limit; i++) {
+    populationTotals.push(populationTotals[i - 1] + 14 + Math.floor(4.2 * i ** 1.15));
   }
+  return (
+    populationTotals[limit] +
+    Math.floor(13.5 * (n - limit) + (4.2 / 2.15) * ((n + 0.5) ** 2.15 - (limit + 0.5) ** 2.15))
+  );
+}
+export function getPopulation(levels: BuildingLevels, mapId?: MapId, modules?: BuildingModulesState): number {
+  const residentialPop = populationAt(levels.residential);
   const cityHallPop = Math.max(0, levels.cityhall) * 8;
   const resMod = getBuildingModuleEffects('residential', modules).popPct;
   const hospMod = getBuildingModuleEffects('hospital', modules).popPct;

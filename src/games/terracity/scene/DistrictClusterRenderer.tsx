@@ -1,8 +1,9 @@
+import { southLot } from './layout';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as T from 'three';
 import { BUILDING_ORDER, BUILDINGS } from '../config/buildings';
-import { getVisualTier } from '../engine/formulas';
+import { phaseAt, getVisualTier } from '../engine/formulas';
 import { useCityStore } from '../store/useCityStore';
 import type { BuildingId, BuildingLevels, VisualTier } from '../types';
 import { Batch } from './models/CityCraft';
@@ -68,8 +69,8 @@ export const lots: Record<BuildingId, Point[]> = {
 export const satelliteCount = (tier: VisualTier) => [0, 0, 2, 4, 6, 8, 8][tier];
 export function landmarkHeight(id: BuildingId, t: number) {
   const heights: Record<BuildingId, number> = {
-    stadium: 2.75 + t * 2.35,
-    park: 12.06 + t * 0.38,
+    stadium: t === 1 ? 2 : 2.75 + t * 2.35,
+    park: t === 1 ? 5.4 : 12.06 + t * 0.38,
     resort: 2.8 + 2.6 * t,
     culture: 3.8 + t * 1.65,
     residential: t < 4 ? 3.9 + 2.75 * t : 4.75 + 3 * t,
@@ -166,13 +167,88 @@ function pavilion(
   if (t >= 3) b.tree(x - w * 0.36, z + w * 0.33, 0.56, i % 2 === 0);
   if (t >= 5) b.tree(x + w * 0.36, z - w * 0.33, 0.39);
 }
-export function clusterGeometry(id: BuildingId, t: VisualTier) {
+function southDistrict(b: Batch, id: BuildingId, t: VisualTier, phase: number) {
+  const { x, z } = southLot(BUILDING_ORDER.indexOf(id));
+  const box = b.box.bind(b),
+    disk = b.disk.bind(b),
+    hue = BUILDINGS[id].accentHex;
+  const cream = '#fff1cc',
+    sea = '#087895',
+    gold = '#ecaa36';
+  box(x, 0.09, z, 15, 0.18, 18, '#8bbb57');
+  box(x, 0.21, z, 3, 0.12, 18, '#e1c591');
+  box(x, 0.22, z - 3, 13, 0.22, 10, '#e6dbc5');
+  if (id === 'residential' || id === 'commercial') {
+    b.villa(x, z - 3, t, 9, 6, id === 'commercial');
+  } else if (id === 'business' || id === 'resort') {
+    b.tower(x - 2.7, z - 3, 5, 4 + t * 2.15);
+    b.tower(x + 2.7, z - 3, 4, 2 + t * 1.6);
+  } else if (id === 'stadium') {
+    box(x, 0.41, z - 3, 10, 0.18, 6, '#158647');
+    for (const a of [-1, 1]) {
+      box(x, 0.51, z - 3 + a * 2.75, 9, 0.05, 0.13, cream);
+      box(x + 4.5 * a, 0.51, z - 3, 0.12, 0.05, 5.5, cream);
+      box(x + 4.58 * a, 1, z - 3, 0.23, 1.3, 1.8, cream);
+      box(x, 0.5 + t * 0.4, z - 3 + 4 * a, 11, t * 0.8, 1.4, '#ce4533');
+    }
+    box(x, 0.51, z - 3, 0.12, 0.05, 5.5, cream);
+  } else if (id === 'park') {
+    for (const a of [-1, 0, 1]) pavilion(b, id, x + 4 * a, z - 3, 4, a ? t + 3 : t + 6, t, a + 1);
+    disk(x, 0.33, z + 3, 2.1, 0.22, '#1bbee3');
+  } else if (id === 'energy' || id === 'dam') {
+    for (const a of [-1, 1]) {
+      disk(x + a * 3, t * 0.63, z - 3, 2.35, t * 1.26, hue);
+      disk(x + a * 3, t * 1.26, z - 3, 2.51, 0.45, cream);
+      disk(x + a * 3, t * 1.26 + 0.26, z - 3, 1.8, 0.29, sea);
+    }
+  } else if (['airport', 'station', 'port'].includes(id)) {
+    for (const a of [-1, 1]) {
+      box(x, t * 0.61, z - 3 + a * 2, 11, t * 1.22, 3.8, hue);
+      b.shape(
+        new T.CylinderGeometry(1, 1, 1, 10),
+        x,
+        t * 1.22,
+        z - 3 + a * 2,
+        1.99,
+        11.4,
+        1.99,
+        sea,
+        0,
+        0,
+        Math.PI / 2,
+      );
+      for (const k of [-4, 0, 4]) box(x + k, t * 0.6, z - 3 + a * 3.91, 2.9, t * 0.85, 0.14, cream);
+    }
+  } else {
+    const h = 2 + t;
+    box(x, h / 2, z - 3, 10, h, 6, cream);
+    box(x, h, z - 3, 10.6, 0.54, 6.6, hue);
+    for (const k of [-4, -2, 0, 2, 4]) disk(x + k, h / 2, 0.53 + z, 0.34, h, cream);
+    if (id === 'hospital') {
+      box(x, h + 0.5, z - 3, 4, 0.32, 1, '#e73022');
+      box(x, h + 0.5, z - 3, 1, 0.32, 4, '#e73022');
+    } else {
+      b.shape(cupola, x, h + 0.19, z - 3, 2.88, 2.48, 2.88, id === 'cityhall' ? gold : sea);
+      disk(x, h + 3, z - 3, 0.14, 1.2, gold);
+    }
+  }
+  for (const a of [-1, 1]) {
+    b.tree(x + a * 5, z + 6, 1.1, true);
+    b.lamp(x + a * 2, z + 7);
+    if (t >= 3) b.planter(x + a * 4.77, 0.5, z + 3.69, 3.52);
+    if (t >= 4) b.tree(x + a * 6, z + 1, 0.78);
+    if (t >= 5) b.lamp(x + a * 6, z - 7);
+    if (t === 6) b.tower(x + a * 5.2, z + 4, 3.5, 7);
+    for (let j = 0; j < phase; j++) box(x + a * 1.3, 0.32, z + 2 + j * 1.28, 0.34, 0.15, 0.78, gold);
+  }
+}
+export function clusterGeometry(id: BuildingId, t: VisualTier, count = satelliteCount(t), phase = 0) {
   const b = new Batch(),
     box = b.box.bind(b);
   const glass = t >= 4,
     water = id === 'port' || id === 'energy';
   const hue = BUILDINGS[id].accentHex;
-  lots[id].slice(0, satelliteCount(t)).forEach(([x, z], i) => {
+  lots[id].slice(0, count).forEach(([x, z], i) => {
     const h = landmarkHeight(id, t) * [0.76, 0.69, 0.8, 0.71, 0.66, 0.68, 0.64, 0.65][i];
     const w = satelliteWidth(id);
     if (id === 'stadium' && t >= 3 && i < 4) {
@@ -242,11 +318,22 @@ export function clusterGeometry(id: BuildingId, t: VisualTier) {
       for (const a of [-1, 0, 1]) box(x + a * 0.54, 0.25, z + w * 0.39, 0.04, 0.05, 0.44, '#faf2dd');
     }
   });
+  if (t >= 2) southDistrict(b, id, t, phase);
   return b.geometry();
 }
-const Cluster = memo(function Cluster({ id, tier }: { id: BuildingId; tier: VisualTier }) {
+const Cluster = memo(function Cluster({
+  id,
+  tier,
+  count,
+  phase,
+}: {
+  id: BuildingId;
+  tier: VisualTier;
+  count: number;
+  phase: number;
+}) {
   const ref = useRef<T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>(null);
-  const geometry = useMemo(() => clusterGeometry(id, tier), [id, tier]);
+  const geometry = useMemo(() => clusterGeometry(id, tier, count, phase), [id, tier, count, phase]);
   const started = useMemo(() => {
     const s = useCityStore.getState();
     return s.lastUpgradedId === id ? s.lastUpgradedAt : 0;
@@ -279,7 +366,15 @@ export function DistrictClusterRenderer({ levels }: { levels: BuildingLevels }) 
   return (
     <>
       {BUILDING_ORDER.map((id) =>
-        levels[id] >= 10 ? <Cluster key={id} id={id} tier={getVisualTier(levels[id])} /> : null,
+        levels[id] >= 10 ? (
+          <Cluster
+            phase={phaseAt(levels[id])}
+            key={id}
+            id={id}
+            tier={getVisualTier(levels[id])}
+            count={levels[id] >= 100 ? 8 : levels[id] >= 50 ? 6 : levels[id] >= 25 ? 4 : 2}
+          />
+        ) : null,
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import {achievements,records as measureRecords} from '../engine/achievements';
 import { tr } from '@/i18n';
 import { deviceNow } from '@core/security/deviceClock';
 import {
@@ -323,6 +324,9 @@ interface CityStoreState {
   // Données globales permanentes (conservées au Prestige & Multi-Maps)
   specialists: Record<string, OwnedSpecialist>;
   unlockedResearch: ResearchNodeDefinition['id'][];
+  claimedAchievements:string[];
+  records:Record<string,number>;
+  claimAchievement:(id:string,double:boolean)=>Promise<boolean>;
   claimedMissionIds: string[];
   dailyStreakDay: number;
   lastDailyClaimDate: string | null;
@@ -459,6 +463,7 @@ export function toSaveData(state: CityStoreState): CitySaveData {
     mapsState: { ...state.mapsState, [state.activeMapId]: activeSnap },
     specialists: state.specialists,
     unlockedResearch: state.unlockedResearch,
+    records:state.records, claimedAchievements:state.claimedAchievements,
     claimedMissionIds: state.claimedMissionIds,
     dailyStreakDay: state.dailyStreakDay,
     lastDailyClaimDate: state.lastDailyClaimDate,
@@ -583,7 +588,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
 
   specialists: createStarterSpecialists(),
   unlockedResearch: [],
-  claimedMissionIds: [],
+  records:{}, claimedAchievements:[], claimedMissionIds: [],
   dailyStreakDay: 0,
   lastDailyClaimDate: null,
   lastDailyWarpDate: null,
@@ -710,6 +715,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       boostTotalSec: activeSnap.boostTotalSec,
       specialists,
       unlockedResearch: saved.unlockedResearch ?? [],
+      records:saved.records??{}, claimedAchievements:saved.claimedAchievements??[],
       claimedMissionIds: saved.claimedMissionIds ?? [],
       dailyStreakDay: saved.dailyStreakDay ?? 0,
       lastDailyClaimDate: saved.lastDailyClaimDate ?? null,
@@ -1526,6 +1532,23 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     }
   },
 
+  claimAchievement: async(id,double)=>{
+    const a=achievements.find(entry=>entry.id===id);
+    const state=get();
+    if(!a||state.isAdLoading||state.claimedAchievements.includes(id)||(state.records[a.key]??0)<a.target)return false;
+    if(double)set({isAdLoading:true});
+    try{
+      if(double&&!(await adManager.showRewarded('terracity_achievement',tr("Succès · récompense double"))).rewarded)return false;
+      const current=get();
+      if(current.claimedAchievements.includes(id)||(current.records[a.key]??0)<a.target)return false;
+      const coins=a.coins*(double?2:1);
+      set({claimedAchievements:[...current.claimedAchievements,id]});
+      useWalletStore.getState().addCoins(coins,a.title);
+      get().pushFloatingGain('+'+coins+' '+tr('Hub'),50,30,'hub');
+      saveSigned(get());
+      return true;
+    }finally{if(double)set({isAdLoading:false})}
+  },
   claimMission: (missionId) => {
     const state = get();
     if (state.claimedMissionIds.includes(missionId)) return false;
@@ -1727,7 +1750,7 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
       ...freshMaps.valley,
       specialists: createStarterSpecialists(),
       unlockedResearch: [],
-      claimedMissionIds: [],
+      records:{}, claimedAchievements:[], claimedMissionIds: [],
       dailyStreakDay: 0,
       lastDailyClaimDate: null,
       lastDailyWarpDate: null,
@@ -1759,3 +1782,14 @@ export const useCityStore = create<CityStoreState>((set, get) => ({
     saveSigned(get());
   },
 }));
+
+// Keep personal records across cities and prestige, without recalculating on every frame.
+useCityStore.subscribe((s,old)=>{
+ if(!s.hydrated||(old.hydrated&&s.levels===old.levels&&s.managersHired===old.managersHired&&s.prestigeCount===old.prestigeCount))return;
+ const records={...s.records};
+ let changed=false;
+ for(const [key,n] of Object.entries(measureRecords(s))){
+  if(n>(records[key]??0)){records[key]=n;changed=true}
+ }
+ if(changed)useCityStore.setState({records});
+});

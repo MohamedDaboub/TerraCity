@@ -11,6 +11,7 @@ import {
   getBulkUpgradeCost,
   managerEffects,
   getBuildingMW,
+  evolutionLabel,
   getNextMilestone,
   getNextTierLabel,
 } from '../../engine/formulas';
@@ -219,6 +220,7 @@ export function BuildingsPage() {
                   </div>
                   <div className="between mt-3 border-t border-[#dbe4df] -mb-2">
                     <span className="sub">
+                      {evolutionLabel(level)}<br/>
                       {formatMultiplier(breakdown.totalMultiplier)} → {getNextTierLabel(level)}
                     </span>
                     <button

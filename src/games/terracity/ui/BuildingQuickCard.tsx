@@ -7,6 +7,8 @@ import { BUILDING_MODULES, getModuleUpgradeCost } from '../config/modules';
 import { getSpecialistMultiplier, SPECIALIST_BY_ID } from '../config/specialists';
 import { formatMoney, formatMultiplier, formatRate } from '../engine/format';
 import {
+  phaseAt,
+  evolutionLabel,
   getAssignedSpecialists,
   getBuildingCycleBreakdown,
   getBulkUpgradeCost,
@@ -101,6 +103,8 @@ export function BuildingQuickCard() {
               {tr("Niv.")} {level} · {formatMultiplier(breakdown.totalMultiplier)}
             </span>
           )}
+          {level>0 && <p className="sub text-xs">{evolutionLabel(level)}</p>}
+          {level>0&&<div className="building-stages" aria-hidden>{[0,1,2,3,4].map(i=><i key={i} className={i<phaseAt(level)?'done':''}/>)}</div>}
         </div>
         <button
           className="close-sheet self-start"

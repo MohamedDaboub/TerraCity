@@ -8,7 +8,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Coins, Plus } from 'lucide-react';
 import type * as THREE from 'three';
 import { resolveBuildingModelSpec } from '../assets/modelsManifest';
-import { getVisualTier } from '../engine/formulas';
+import { EVOLUTIONS, getVisualTier } from '../engine/formulas';
 import type { BuildingDefinition, BuildingId } from '../types';
 import { ModelAssetLoader } from './ModelLoader';
 import { MetropolisBuilding } from './models/MetropolisBuildings';
@@ -81,7 +81,7 @@ export function BuildingMesh({
         scaleXZ = 1 + pop * 0.09;
       }
 
-      if (lastUpgradedAt > 0 && sinceUpgrade >= 0 && sinceUpgrade < 650 && [1,10,25,50,100,200].includes(level)) {
+      if (lastUpgradedAt > 0 && sinceUpgrade >= 0 && sinceUpgrade < 650 && EVOLUTIONS.includes(level)) {
         scaleY *= 1 - .75 * (1-sinceUpgrade/650)**3;
       }
       const hoverBoost = hovered ? 1.02 : 1;
@@ -209,16 +209,9 @@ function BuildingMarker({
         </div>
       ) : (
         <div className="flex flex-col items-center gap-0.5">
-          <div
-            className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow-sm ${
-              isSelected
-                ? 'border-white bg-white text-slate-900 scale-110'
-                : 'border-white/80 bg-white/90 text-slate-800'
-            }`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: definition.accentHex }} />
-            <span className="tabular-nums">{tr("N")}{level}</span>
-          </div>
+          <span className="map-level" data-selected={isSelected}>
+            {tr("Niv. {}",level)}
+          </span>
           {(cycle.isRunning || hasManager) && (
             <div className="h-1 w-8 overflow-hidden rounded-full border border-white/60 bg-slate-900/35">
               <div

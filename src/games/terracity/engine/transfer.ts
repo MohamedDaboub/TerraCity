@@ -1,3 +1,4 @@
+import {achievements,descriptions} from './achievements';
 import { tr } from '@/i18n';
 import { missionsSchema } from './missionsEngine';
 import { z } from 'zod';
@@ -63,6 +64,8 @@ const earth = snapshot.extend({
     })
     .nullable(),
   unlockedResearch: z.array(z.enum(RESEARCH_TREE.map((r) => r.id))),
+  records:z.record(z.string().refine(k=>Object.hasOwn(descriptions,k)),count).optional(),
+  claimedAchievements:z.array(z.enum(achievements.map(a=>a.id))).refine(ids=>new Set(ids).size===ids.length).optional(),
   claimedMissionIds: z.array(z.enum(MISSIONS.map((m) => m.id))),
   dailyStreakDay: count.max(7),
   lastDailyClaimDate: date,

@@ -14,14 +14,14 @@ export const COASTAL_WORLD_SIZE = 640;
 export function getCoastalTerrainHeight(x: number, z: number): number {
   const absX = Math.abs(x);
 
-  // 1. Ville en Face (Rive opposée / Île Métropole au sud de la baie : z ∈ [82, 165], |x| < 96)
-  if (z >= 78 && z <= 178 && absX <= 112) {
-    const islandEdgeZ = Math.min((z - 78) / 8, (178 - z) / 14);
-    const islandEdgeX = (112 - absX) / 16;
+  // 1. Ville en Face (Rive opposée / Île Métropole au sud de la baie : z ∈ [78, 244], |x| < 152)
+  if (z >= 78 && z <= 244 && absX <= 152) {
+    const islandEdgeZ = Math.min((z - 78) / 8, (244 - z) / 14);
+    const islandEdgeX = (152 - absX) / 16;
     const mask = Math.min(1, Math.max(0, Math.min(islandEdgeZ, islandEdgeX)));
-    const backHill = z > 136 ? Math.pow((z - 136) / 42, 1.5) * 18 : 0;
+    const backHill = z > 202 ? Math.pow((z - 202) / 42, 1.5) * 18 : 0;
     const base = -3.8 + mask * (3.8 + backHill);
-    if (mask > 0.72 && z < 136) return 0; // plateau urbain plat
+    if (mask > 0.72 && z < 202) return 0; // plateau urbain plat
     return base;
   }
 
@@ -71,10 +71,10 @@ function CoastalForest({ biome }: { biome: MapBiomeConfig }) {
     while (list.length < (biome.kind === 'arid' ? 140 : 520) && tries < 6000) {
       tries += 1;
       const x = (rand() - 0.5) * 340;
-      const z = -150 + rand() * 310;
+      const z = -150 + rand() * 390;
       // Garder le cœur urbain, la mer ouverte, la piste aéroport et les axes dégagés
       if (z > -64 && z < 28 && Math.abs(x) < 108) continue;
-      if (z > 76 && z < 138 && Math.abs(x) < 76) continue;
+      if (z > 76 && z < 202 && Math.abs(x) < 136) continue;
       if (Math.abs(z + 46) < 6 || Math.abs(z + 34) < 6 || Math.abs(z + 22) < 6 || Math.abs(z - 2) < 6)
         continue;
       if (Math.abs(x) < 26 && z < 30) continue;

@@ -1,3 +1,4 @@
+import {readyAchievements} from '../engine/achievements';
 import { tr } from '@/i18n';
 import { available } from '../engine/missionsEngine';
 import { GameIcon } from './components/BuildingThumbnail';
@@ -22,7 +23,7 @@ export function MapSideButtons() {
   const adChestCdSec = adChestSeconds;
   const tiers = useCityStore((s) => available(s.missions));
   const claimableMissions =
-    tiers +
+    tiers + useCityStore(s=>readyAchievements(s.records,s.claimedAchievements)) +
     MISSIONS.filter((m) => !claimedMissionIds.includes(m.id) && getMissionProgress(m.id) >= m.target).length;
 
   return (

@@ -1,3 +1,4 @@
+import { southLot } from '@games/terracity/scene/layout';
 import { BUILDINGS, NEW_SECTORS } from '@games/terracity/config/buildings';
 import {
   satelliteWidth,
@@ -131,4 +132,24 @@ it('garde les silhouettes des quatre monuments dans leur îlot à chaque palier,
     }
     expect(silhouettes.size, id).toBe(6);
   }
+});
+
+it('réserve seize îlots au sud et six maillages distincts pour chaque monument', () => {
+  const lots = new Set<string>();
+  for (const [i, id] of BUILDING_ORDER.entries()) {
+    const { x, z } = southLot(i);
+    lots.add([x, z].join(','));
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) expect(getCoastalTerrainHeight(x + 8 * a, z + 9 * b)).toBe(0);
+    const shapes = new Set<string>();
+    for (const tier of [1, 2, 3, 4, 5, 6] as const) {
+      const g = createLandmark(id, tier);
+      shapes.add(
+        [g.attributes.position.count, g.boundingSphere?.radius, g.boundingSphere?.center.y].join('/'),
+      );
+      g.dispose();
+    }
+    expect(shapes.size, id).toBe(6);
+  }
+  expect(lots.size).toBe(16);
 });

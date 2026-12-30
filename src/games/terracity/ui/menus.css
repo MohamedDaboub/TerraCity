@@ -743,3 +743,17 @@
 .district-progress>div{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:800;}
 .district-progress .building-art{width:50px;height:50px;}
 .district-progress bdi{background:#d9f4e2;color:#176741;padding:2px 10px;border-radius:20px;}
+
+.map-level{display:block;color:#008678;font:950 13px/1.12 'Nunito Variable',sans-serif;white-space:nowrap;letter-spacing:-.25px;font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:3px white;text-shadow:0 1px 3px #ffffffc9}
+.map-level[data-selected=true]{font-size:15px}
+[dir=rtl] .map-level{font-family:inherit;letter-spacing:normal}
+
+.trophy-list{display:grid;gap:12px;padding-bottom:24px}
+.trophy-list article{padding:16px}
+.trophy-total{background:#0d3548;color:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:34px 1fr;gap:4px 10px}
+.trophy-total svg{color:#ffcb54;grid-row:span 2;align-self:center}
+.trophy-total strong{font-size:19px;font-weight:950}
+.trophy-total p{font-size:13px;color:#d1ede9}
+.trophy-list bdi{font-size:13px;font-weight:850}
+
+.building-stages{display:flex;gap:3px;margin-top:5px}.building-stages i{height:4px;flex:1;background:#d1dfd9;border-radius:4px}.building-stages .done{background:#008678}

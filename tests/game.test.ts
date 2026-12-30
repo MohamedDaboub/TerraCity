@@ -1,4 +1,4 @@
-import { getPopulation } from '@games/terracity/engine/formulas';
+import { getPopulation, phaseAt } from '@games/terracity/engine/formulas';
 import { transferSignature } from '@core/security/antiCheat';
 import { NEW_SECTORS } from '@games/terracity/config/buildings';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -64,7 +64,9 @@ it('garde les 16 prix de construction fixes malgré les réductions et propose 4
     BUILDING_ORDER.map((id) => getBulkUpgradeCost(id, 0, levels, ['cost_reduction_1'], 1e12, 'x1').totalCost),
   ).toEqual(prices);
   for (const id of BUILDING_ORDER) expect(BUILDING_MODULES[id]).toHaveLength(3);
-  expect([0, 1, 10, 25, 50, 100, 200, 300].map(getVisualTier)).toEqual([0, 1, 2, 3, 4, 5, 6, 6]);
+  expect([0, 1, 99, 100, 499, 500, 1499, 1500, 2999, 3000, 4999, 5000].map(getVisualTier)).toEqual([
+    0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6,
+  ]);
   expect([1e3, 1e6, 1e9, 1e12, 1e15, 1e18].map((v) => formatMoney(v))).toEqual(
     ['K', 'M', 'Md', 'T', 'Qa', 'Qi'].map((u) => '1,00 ' + u + ' $'),
   );
@@ -398,4 +400,41 @@ it('applique les bonus culturels, sportifs et touristiques', () => {
       getBuildingCycleBreakdown({ ...get(), levels, buildingId }).payoutPerCycle;
     expect(payout(improved)).toBeGreaterThan(payout(base));
   }
+});
+
+it('conserve les succès, refuse le double paiement et ne force pas de vidéo', async () => {
+  expect(await get().claimAchievement('first', false)).toBe(false);
+  get().upgradeBuilding('residential');
+  const initial = useWalletStore.getState().coins;
+  const ad = video(false);
+  expect(await get().claimAchievement('first', true)).toBe(false);
+  expect(await get().claimAchievement('first', false)).toBe(true);
+  expect(useWalletStore.getState().coins).toBe(initial + 5);
+  expect(ad).toHaveBeenCalledTimes(1);
+  city.setState({ levels: { ...get().levels, residential: 5000 } });
+  city.setState({ levels: { ...INITIAL_BUILDING_LEVELS } });
+  importSave(exportSave().json);
+  expect(get().records.best).toBe(5000);
+  expect(await get().claimAchievement('first', false)).toBe(false);
+  ad.mockResolvedValue({ shown: true, rewarded: true });
+  expect(await get().claimAchievement('legend', true)).toBe(true);
+  expect(useWalletStore.getState().coins).toBe(initial + 245);
+});
+it('garde des prix finis et croissants au-delà du dernier palier', () => {
+  for (const id of BUILDING_ORDER) {
+    let previous = 0;
+    for (const n of [10, 79, 80, 81, 100, 500, 1500, 3000, 5000, 10000]) {
+      const levels = { ...get().levels, [id]: n };
+      const { totalCost } = getBulkUpgradeCost(id, n, levels, [], 0, 'x1');
+      expect(Number.isFinite(totalCost)).toBe(true);
+      expect(totalCost).toBeGreaterThan(previous);
+      previous = totalCost;
+    }
+  }
+});
+
+it('répartit cinq étapes entre les transformations', () => {
+  expect(
+    [1, 20, 40, 60, 80, 100, 180, 260, 340, 420, 500, 1300, 1500, 3000, 4999, 5000].map(phaseAt),
+  ).toEqual([0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 4, 0, 0, 4, 5]);
 });

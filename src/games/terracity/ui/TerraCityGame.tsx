@@ -3,7 +3,7 @@ import './menus.css';
 import './home.css';
 import { Home } from './Home';
 import { Tutorial } from './Tutorial';
-import { Plus, Minus, LocateFixed } from 'lucide-react';
+import { Plus, Minus, LocateFixed, MapPinned } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { TerraCityScene } from '../scene';
@@ -141,6 +141,7 @@ export function TerraCityGame() {
               <button aria-label={tr("Recentrer la carte")} onClick={() => window.dispatchEvent(new CustomEvent('city-zoom', { detail: 0 }))}>
                 <LocateFixed />
               </button>
+              {!selectedBuildingId&&<button aria-label={tr("Nouvelle rive")} title={tr("Nouvelle rive")} onClick={()=>window.dispatchEvent(new CustomEvent('city-zoom',{detail:'south'}))}><MapPinned/></button>}
             </div>
             {!tutorial && <EventToast />}
             {(tutorial || !selectedBuildingId) && <MapSideButtons />}

@@ -1,3 +1,5 @@
+import { Trophy as TrophyIcon, Play } from 'lucide-react';
+import { achievements, descriptions, readyAchievements, type Trophy } from '../../engine/achievements';
 import { tr } from '@/i18n';
 import { useState } from 'react';
 import { completed, ready, goals, milestones, countdown, type Period } from '../../engine/missionsEngine';
@@ -14,84 +16,95 @@ export function MissionsModal() {
   const getMissionProgress = useCityStore((s) => s.getMissionProgress);
   const claimMission = useCityStore((s) => s.claimMission);
 
-  const [period, setPeriod] = useState<Period>('day');
+  const [period, setPeriod] = useState<Period | 'trophies'>('day');
+  const count = useCityStore((s) => readyAchievements(s.records, s.claimedAchievements));
   if (!open) return null;
 
   return (
-    <div className="dialog-cover" role="dialog" aria-modal="true" aria-label={tr("Missions")}>
+    <div className="dialog-cover" role="dialog" aria-modal="true" aria-label={tr('Missions')}>
       <section className="drawer animate-slide-up">
         <div className="drawer-head">
           <GameIcon name="missions" />
           <div className="flex-1">
-            <h2>{tr("Missions")}</h2>
-            <p>{tr("Objectifs et récompenses")}</p>
+            <h2>{tr('Missions')}</h2>
+            <p>{tr('Objectifs et récompenses')}</p>
           </div>
-          <button className="close-sheet" onClick={() => setOpen(false)} aria-label={tr("Fermer")}>
+          <button className="close-sheet" onClick={() => setOpen(false)} aria-label={tr('Fermer')}>
             <X size={21} />
           </button>
         </div>
         <div className="sections">
           <button aria-pressed={period === 'day'} onClick={() => setPeriod('day')}>
-            {tr("Jour")}
+            {tr('Jour')}
           </button>
           <button aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>
-            {tr("Semaine")}
+            {tr('Semaine')}
+          </button>
+          <button aria-pressed={period === 'trophies'} onClick={() => setPeriod('trophies')}>
+            {tr('Succès')}
+            {count > 0 ? ' · ' + count : ''}
           </button>
         </div>
         <div className="listing" key={period}>
-          <PeriodGoals period={period} />
-          <details className="space-y-3">
-            <summary className="section-heading py-3 cursor-pointer">
-              {tr("Carrière ·")} {claimedMissionIds.length}/{MISSIONS.length}
-            </summary>
-            {MISSIONS.map((mission) => {
-              const claimed = claimedMissionIds.includes(mission.id);
-              const progress = Math.min(mission.target, getMissionProgress(mission.id));
-              const pct = Math.round((progress / Math.max(1, mission.target)) * 100);
-              const ready = !claimed && progress >= mission.target;
+          {period === 'trophies' ? (
+            <TrophyList />
+          ) : (
+            <>
+              <PeriodGoals period={period} />
+              <details className="space-y-3">
+                <summary className="section-heading py-3 cursor-pointer">
+                  {tr('Carrière ·')} {claimedMissionIds.length}/{MISSIONS.length}
+                </summary>
+                {MISSIONS.map((mission) => {
+                  const claimed = claimedMissionIds.includes(mission.id);
+                  const progress = Math.min(mission.target, getMissionProgress(mission.id));
+                  const pct = Math.round((progress / Math.max(1, mission.target)) * 100);
+                  const ready = !claimed && progress >= mission.target;
 
-              return (
-                <article className="panel" key={mission.id}>
-                  <div className="between">
-                    <h3>{mission.title}</h3>
-                    {claimed ? (
-                      <CheckCircle2 className="positive" size={19} />
-                    ) : (
-                      <span className="row shrink-0 text-[13px] text-[#91561a]">
-                        {mission.rewardKind === 'hub' && <Coins size={15} />}
-                        {mission.rewardKind === 'rp' && <FlaskConical size={15} />}
-                        {mission.rewardKind === 'chest' && <Gift size={15} />}
-                        {mission.rewardKind === 'cash'
-                          ? formatMoney(mission.rewardAmount)
-                          : mission.rewardKind === 'hub'
-                            ? '+' + mission.rewardAmount + (' ' + tr("Hub"))
-                            : mission.rewardKind === 'rp'
-                              ? '+' + mission.rewardAmount + (' ' + tr("PR"))
-                              : tr("1 coffre")}
-                      </span>
-                    )}
-                  </div>
-                  <p className="sub mt-1">{mission.description}</p>
-                  {ready ? (
-                    <button className="action gold mt-2 w-full" onClick={() => claimMission(mission.id)}>
-                      {tr("Récupérer")}
-                    </button>
-                  ) : (
-                    !claimed && (
-                      <div className="row mt-2">
-                        <div className="meter flex-1 mt-0">
-                          <i style={{ width: pct + '%' }} />
-                        </div>
-                        <span className="sub">
-                          {formatPopulation(progress)}/{formatPopulation(mission.target)}
-                        </span>
+                  return (
+                    <article className="panel" key={mission.id}>
+                      <div className="between">
+                        <h3>{mission.title}</h3>
+                        {claimed ? (
+                          <CheckCircle2 className="positive" size={19} />
+                        ) : (
+                          <span className="row shrink-0 text-[13px] text-[#91561a]">
+                            {mission.rewardKind === 'hub' && <Coins size={15} />}
+                            {mission.rewardKind === 'rp' && <FlaskConical size={15} />}
+                            {mission.rewardKind === 'chest' && <Gift size={15} />}
+                            {mission.rewardKind === 'cash'
+                              ? formatMoney(mission.rewardAmount)
+                              : mission.rewardKind === 'hub'
+                                ? '+' + mission.rewardAmount + (' ' + tr('Hub'))
+                                : mission.rewardKind === 'rp'
+                                  ? '+' + mission.rewardAmount + (' ' + tr('PR'))
+                                  : tr('1 coffre')}
+                          </span>
+                        )}
                       </div>
-                    )
-                  )}
-                </article>
-              );
-            })}
-          </details>
+                      <p className="sub mt-1">{mission.description}</p>
+                      {ready ? (
+                        <button className="action gold mt-2 w-full" onClick={() => claimMission(mission.id)}>
+                          {tr('Récupérer')}
+                        </button>
+                      ) : (
+                        !claimed && (
+                          <div className="row mt-2">
+                            <div className="meter flex-1 mt-0">
+                              <i style={{ width: pct + '%' }} />
+                            </div>
+                            <span className="sub">
+                              {formatPopulation(progress)}/{formatPopulation(mission.target)}
+                            </span>
+                          </div>
+                        )
+                      )}
+                    </article>
+                  );
+                })}
+              </details>
+            </>
+          )}
         </div>
       </section>
     </div>
@@ -112,7 +125,8 @@ function PeriodGoals({ period }: { period: Period }) {
             {done}/{list.length}
           </strong>
           <span>
-            {period === 'day' ? tr("Temps restant") : tr("Jours restants")} · {countdown(status.end - m.now, period)}
+            {period === 'day' ? tr('Temps restant') : tr('Jours restants')} ·{' '}
+            {countdown(status.end - m.now, period)}
           </span>
         </div>
         <div className="meter">
@@ -120,7 +134,9 @@ function PeriodGoals({ period }: { period: Period }) {
         </div>
         {m.blocked && (
           <p role="alert">
-            {tr("Horloge incohérente. Rétablissez la date automatique pour renouveler les missions et réclamer les paliers.")}
+            {tr(
+              'Horloge incohérente. Rétablissez la date automatique pour renouveler les missions et réclamer les paliers.',
+            )}
           </p>
         )}
         <div className="grid grid-cols-3 gap-2">
@@ -134,9 +150,9 @@ function PeriodGoals({ period }: { period: Period }) {
               {label}
               <span className="text-xs">
                 {status.claimed.includes(i)
-                  ? tr("Obtenu")
+                  ? tr('Obtenu')
                   : ready(m, period, i)
-                    ? tr("Réclamer")
+                    ? tr('Réclamer')
                     : value + '/' + list.length}
               </span>
             </button>
@@ -167,5 +183,67 @@ function PeriodGoals({ period }: { period: Period }) {
         })}
       </div>
     </>
+  );
+}
+
+function TrophyList() {
+  const best = useCityStore((s) => s.records);
+  const claimed = useCityStore((s) => s.claimedAchievements);
+  const collect = useCityStore((s) => s.claimAchievement);
+  const busy = useCityStore((s) => s.isAdLoading);
+  const score = (a: Trophy) => (claimed.includes(a.id) ? 2 : (best[a.key] ?? 0) >= a.target ? 0 : 1);
+  return (
+    <div className="trophy-list">
+      <div className="trophy-total">
+        <TrophyIcon size={28} />
+        <strong>
+          {tr('Succès')} · {claimed.length}/{achievements.length}
+        </strong>
+        <p>{tr('Les records restent après le prestige.')}</p>
+      </div>
+      {[...achievements]
+        .sort((a, b) => score(a) - score(b))
+        .map((a) => {
+          const n = Math.min(a.target, best[a.key] ?? 0);
+          return (
+            <article className="panel" key={a.id}>
+              <div className="between">
+                <h3>{a.title}</h3>
+                {claimed.includes(a.id) ? (
+                  <CheckCircle2 className="positive" size={21} />
+                ) : (
+                  <b className="row">
+                    <Coins color="#bc7614" size={17} />+{a.coins}
+                  </b>
+                )}
+              </div>
+              <p className="sub">{descriptions[a.key]}</p>
+              <div className="row mt-2">
+                <div className="meter flex-1 mt-0">
+                  <i style={{ width: (100 * n) / a.target + '%' }} />
+                </div>
+                <bdi>
+                  {n}/{a.target}
+                </bdi>
+              </div>
+              {score(a) === 0 && (
+                <div className="row mt-2">
+                  <button className="action flex-1" disabled={busy} onClick={() => void collect(a.id, false)}>
+                    {tr('Récupérer')}
+                  </button>
+                  <button
+                    className="action gold flex-1"
+                    disabled={busy}
+                    onClick={() => void collect(a.id, true)}
+                  >
+                    <Play size={14} />
+                    {tr('Pub · {} pièces', a.coins * 2)}
+                  </button>
+                </div>
+              )}
+            </article>
+          );
+        })}
+    </div>
   );
 }

@@ -30,7 +30,7 @@ Le jeu calcule la récompense du placement après le signal de réussite du SDK.
 
 1. Dans le dépôt, ouvrez **Settings → Secrets and variables → Actions → New repository secret**.
 2. Copiez un nom exact du tableau, puis collez l’identifiant correspondant seul, sans espaces ni guillemets. Cliquez sur **Add secret**. Répétez quatre fois.
-3. Le workflow transmet les valeurs à la reconstruction de la release. Sans App ID, tous les formats restent en test. Avec App ID réel, un bloc vide reste en test. Un ID mal formé ou associé à un autre compte provoque un échec explicite.
+3. Le workflow transmet les valeurs à la construction en mode **original** pour `com.terracity.idle`. Le mode **release** de TerraCity Stable reste en annonces de test. Sans App ID, tous les formats restent en test. Avec App ID réel, un bloc vide reste en test. Un ID mal formé ou associé à un autre compte provoque un échec explicite.
 4. Si vous modifiez un ID, relancez un build. Les secrets ne modifient pas un APK déjà téléchargé. [Aide GitHub sur les secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 
 ### En local, facultatif

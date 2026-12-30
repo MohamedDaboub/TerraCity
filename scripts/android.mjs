@@ -10,6 +10,18 @@ const cap = (...args) =>
     stdio: 'inherit',
   });
 if (!existsSync('android')) cap('add', 'android');
+// Keep the Java namespace intact. A distinct install ID preserves the old debug app and its saves.
+const editions = {
+  original: ['com.terracity.idle', 'TerraCity Idle'],
+  release: ['com.terracity.idle.stable', 'TerraCity Stable'],
+  debug: ['com.terracity.idle.dev', 'TerraCity Dev'],
+};
+const [applicationId, label] = editions[process.env.TERRA_EDITION || 'original'];
+const strings = 'android/app/src/main/res/values/strings.xml';
+const resources = readFileSync(strings, 'utf8')
+  .replace(/(<string name="(?:app_name|title_activity_main)">)[^<]+/g, '$1' + label)
+  .replace(/(<string name="(?:package_name|custom_url_scheme)">)[^<]+/g, '$1' + applicationId);
+writeFileSync(strings, resources);
 const file = 'android/app/src/main/AndroidManifest.xml';
 let xml = readFileSync(file, 'utf8');
 const id = app;
@@ -24,6 +36,7 @@ let config = readFileSync(gradle, 'utf8');
 if (!/versionCode\s+\d+/.test(config) || !/versionName\s+"[^"]+"/.test(config))
   throw Error('Version Gradle introuvable.');
 config = config
+  .replace(/applicationId\s+"[^"]+"/, 'applicationId "' + applicationId + '"')
   .replace(/versionCode\s+\d+/, 'versionCode ' + pkg.versionCode)
   .replace(/versionName\s+"[^"]+"/, 'versionName "' + pkg.version + '"');
 writeFileSync(gradle, config);

@@ -1,9 +1,9 @@
-import { getPopulation, phaseAt } from '@games/terracity/engine/formulas';
+import { getBuildingModuleEffects, getPopulation, phaseAt } from '@games/terracity/engine/formulas';
 import { transferSignature } from '@core/security/antiCheat';
 import { NEW_SECTORS } from '@games/terracity/config/buildings';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { BUILDING_ORDER, BUILDINGS, INITIAL_BUILDING_LEVELS } from '@games/terracity/config/buildings';
-import { BUILDING_MODULES } from '@games/terracity/config/modules';
+import { BUILDING_MODULES, getModuleUpgradeCost } from '@games/terracity/config/modules';
 import { SPECIALIST_BY_ID } from '@games/terracity/config/specialists';
 import { calculateClaimableShares } from '@games/terracity/config/prestige';
 import {
@@ -55,7 +55,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('garde les 16 prix de construction fixes malgré les réductions et propose 48 modules', () => {
+it('garde les 16 prix de construction fixes malgré les réductions et propose 64 modules', () => {
   const prices = [
     20, 180, 1800, 6500, 18000, 70000, 250000, 4.5e6, 20e6, 85e6, 350e6, 1.5e9, 25e9, 180e9, 450e9, 1e12,
   ];
@@ -63,7 +63,7 @@ it('garde les 16 prix de construction fixes malgré les réductions et propose 4
   expect(
     BUILDING_ORDER.map((id) => getBulkUpgradeCost(id, 0, levels, ['cost_reduction_1'], 1e12, 'x1').totalCost),
   ).toEqual(prices);
-  for (const id of BUILDING_ORDER) expect(BUILDING_MODULES[id]).toHaveLength(3);
+  for (const id of BUILDING_ORDER) expect(BUILDING_MODULES[id]).toHaveLength(4);
   expect([0, 1, 99, 100, 499, 500, 1499, 1500, 2999, 3000, 4999, 5000].map(getVisualTier)).toEqual([
     0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6,
   ]);
@@ -437,4 +437,28 @@ it('répartit cinq étapes entre les transformations', () => {
   expect(
     [1, 20, 40, 60, 80, 100, 180, 260, 340, 420, 500, 1300, 1500, 3000, 4999, 5000].map(phaseAt),
   ).toEqual([0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 4, 0, 0, 4, 5]);
+});
+
+it('applique le quatrième module des 16 secteurs et respecte les dix rangs', () => {
+  const ids = new Set<string>();
+  for (const id of BUILDING_ORDER) {
+    const mod = BUILDING_MODULES[id][3];
+    ids.add(mod.id);
+    const lv = { ...INITIAL_BUILDING_LEVELS, [id]: 1 };
+    const cost = getModuleUpgradeCost(mod, 0);
+    city.setState({ levels: lv, budget: cost - 1 });
+    expect(get().upgradeModule(id,mod.id)).toBe(false);
+    for(let i=0;i<10;i++){
+      const price=getModuleUpgradeCost(mod,i);
+      if(i)expect(price).toBeGreaterThan(getModuleUpgradeCost(mod,i-1));
+      city.setState({budget:price});
+      expect(get().upgradeModule(id,mod.id)).toBe(true);
+      expect(get().budget).toBe(0);
+      expect(get().modules[id][mod.id]).toBe(i+1);
+    }
+    expect(getBuildingModuleEffects(id,get().modules)).not.toEqual(getBuildingModuleEffects(id));
+    city.setState({budget:1e25});
+    expect(get().upgradeModule(id,mod.id)).toBe(false);
+  }
+  expect(ids.size).toBe(16);
 });

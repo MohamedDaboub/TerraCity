@@ -12,11 +12,17 @@ Les anciens APK de test utilisaient une clé temporaire. Installez **TerraCity S
 
 Installez les prochains APK **release** directement sur TerraCity Stable. Gardez les données de l’application. Une exportation régulière reste utile en cas de perte du téléphone.
 
+### Fichiers signés à partir de la 0.8.3.1
+
+- L’APK Stable sert à installer le jeu directement sur Android.
+- L’AAB Stable est destiné à Play Console. Il utilise le même identifiant `com.terracity.idle.stable` et la même clé de dépôt que celle qui signe l’APK. Le workflow vérifie les signatures avant publication sur GitHub. Il ne publie rien sur Google Play. Les annonces de Stable restent en mode test.
+- Pour une correction à quatre composantes, utilisez par exemple `npm run publier -- 0.8.3.1`. Le projet stocke `0.8.3-patch.1` pour npm et présente `0.8.3.1` dans le jeu, les sauvegardes, Gradle et la release.
+
 ### Publier une mise à jour
 
 Enregistrez les modifications du jeu dans un commit puis exécutez par exemple `npm run publier -- 0.8.1` dans le projet. La commande vérifie la branche distante et le répertoire de travail, met à jour package.json et son fichier de verrouillage, crée le commit de version et pousse HEAD vers main. Pour une nouvelle version, remplacez le numéro, par exemple par 0.8.2.
 
-Chaque push sur main déclenche les tests, la compilation, la vérification de signature et la publication de l’APK dans GitHub Releases. Le premier push d’une version crée le tag vX.Y.Z. Un autre commit avec le même numéro utilise vX.Y.Z-build.N pour préserver la première publication. Un lancement manuel produit seulement un artefact dans Actions. Le code Android vaut 8 + le numéro croissant du workflow. Ne supprimez pas cet historique. Les versions Stable s’installent directement sur la précédente.
+Chaque push sur main déclenche les tests, la compilation, la vérification de signature et la publication de l’APK et de l’AAB dans GitHub Releases. Le premier push d’une version crée le tag vX.Y.Z. Un autre commit avec le même numéro utilise vX.Y.Z-build.N pour préserver la première publication. Un lancement manuel produit seulement un artefact dans Actions. Le code Android vaut 8 + le numéro croissant du workflow. Ne supprimez pas cet historique. Les versions Stable s’installent directement sur la précédente.
 
 - **release** installe TerraCity Stable (`com.terracity.idle.stable`) avec les annonces de test.
 - **original** conserve l’identifiant AdMob historique (`com.terracity.idle`) et utilise les identifiants publicitaires configurés. Il ne peut pas remplacer les anciens APK debug signés avec une autre clé.

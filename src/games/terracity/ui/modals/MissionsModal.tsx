@@ -1,4 +1,5 @@
-import { Trophy as TrophyIcon, Play } from 'lucide-react';
+import { MedalArt } from '../components/Medal';
+import { Play } from 'lucide-react';
 import { achievements, descriptions, readyAchievements, type Trophy } from '../../engine/achievements';
 import { tr } from '@/i18n';
 import { useState } from 'react';
@@ -196,7 +197,7 @@ export function TrophyList() {
   return (
     <div className="trophy-list">
       <div className="trophy-total">
-        <TrophyIcon size={28} />
+        <MedalArt id="cup" />
         <strong>
           {tr('Succès')} · {unlocked}/{achievements.length}
         </strong>
@@ -208,8 +209,12 @@ export function TrophyList() {
           const n = Math.min(a.target, best[a.key] ?? 0);
           return (
             <article className="panel" key={a.id}>
-              <div className="between">
+              <div className="medal-summary">
+                <MedalArt id={a.id} />
+                <div>
                 <h3>{a.title}</h3>
+                <p className="sub">{descriptions[a.key]}</p>
+                </div>
                 {claimed.includes(a.id) ? (
                   <CheckCircle2 className="positive" size={21} />
                 ) : (
@@ -218,7 +223,6 @@ export function TrophyList() {
                   </b>
                 )}
               </div>
-              <p className="sub">{descriptions[a.key]}</p>
               <div className="row mt-2">
                 <div className="meter flex-1 mt-0">
                   <i style={{ width: (100 * n) / a.target + '%' }} />

@@ -37,6 +37,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       speedPctPerLv: 6,
     },
+    {
+      id: 'roof_gardens',
+      name: tr('Potagers sur les toits'),
+      description: tr('+2 % population et +3 % revenus / niv.'),
+      effectLabel: tr('+2 % population et +3 % revenus / niv.'),
+      baseCost: 240,
+      growth: 1.80,
+      maxLevel: 10,
+      popPctPerLv: 2,
+      incomePctPerLv: 3,
+    },
   ],
   commercial: [
     {
@@ -69,6 +80,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       incomePctPerLv: 10,
     },
+    {
+      id: 'night_market',
+      name: tr('Marché nocturne'),
+      description: tr('+6 % revenus / niv.'),
+      effectLabel: tr('+6 % revenus / niv.'),
+      baseCost: 2_400,
+      growth: 1.82,
+      maxLevel: 10,
+      incomePctPerLv: 6,
+    },
   ],
   business: [
     {
@@ -100,6 +121,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.7,
       maxLevel: 10,
       incomePctPerLv: 14,
+    },
+    {
+      id: 'startup_lab',
+      name: tr('Pépinière d’entreprises'),
+      description: tr('+4 % vitesse / niv.'),
+      effectLabel: tr('+4 % vitesse / niv.'),
+      baseCost: 2_380_000_000,
+      growth: 1.98,
+      maxLevel: 10,
+      speedPctPerLv: 4,
     },
   ],
   defense: [
@@ -134,6 +165,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       defensePctPerLv: 3,
       incomePctPerLv: 8,
     },
+    {
+      id: 'rescue_center',
+      name: tr('Centre de secours'),
+      description: tr('+1 pt de défense et +3 % revenus / niv.'),
+      effectLabel: tr('+1 pt de défense et +3 % revenus / niv.'),
+      baseCost: 28_000,
+      growth: 1.84,
+      maxLevel: 10,
+      defensePctPerLv: 1,
+      incomePctPerLv: 3,
+    },
   ],
   dam: [
     {
@@ -165,6 +207,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.65,
       maxLevel: 10,
       incomePctPerLv: 22,
+    },
+    {
+      id: 'spillway',
+      name: tr('Vannes automatisées'),
+      description: tr('+12 MW et +2 % revenus / niv.'),
+      effectLabel: tr('+12 MW et +2 % revenus / niv.'),
+      baseCost: 320_000,
+      growth: 1.88,
+      maxLevel: 10,
+      mwPerLv: 12,
+      incomePctPerLv: 2,
     },
   ],
   energy: [
@@ -198,6 +251,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       costReductionPctPerLv: 2,
     },
+    {
+      id: 'tidal',
+      name: tr('Hydroliennes'),
+      description: tr('+12 MW et +2 % revenus / niv.'),
+      effectLabel: tr('+12 MW et +2 % revenus / niv.'),
+      baseCost: 850_000_000_000,
+      growth: 2.04,
+      maxLevel: 10,
+      mwPerLv: 12,
+      incomePctPerLv: 2,
+    },
   ],
   station: [
     {
@@ -229,6 +293,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.66,
       maxLevel: 10,
       commerceSynergyPctPerLv: 6,
+    },
+    {
+      id: 'switches',
+      name: tr('Aiguillage numérique'),
+      description: tr('+2 % commerce et +2 % vitesse / niv.'),
+      effectLabel: tr('+2 % commerce et +2 % vitesse / niv.'),
+      baseCost: 5_500_000,
+      growth: 1.92,
+      maxLevel: 10,
+      commerceSynergyPctPerLv: 2,
+      speedPctPerLv: 2,
     },
   ],
   airport: [
@@ -262,6 +337,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       incomePctPerLv: 14,
     },
+    {
+      id: 'baggage',
+      name: tr('Tri des bagages'),
+      description: tr('+4 % vitesse / niv.'),
+      effectLabel: tr('+4 % vitesse / niv.'),
+      baseCost: 17_100_000_000_000,
+      growth: 2.08,
+      maxLevel: 10,
+      speedPctPerLv: 4,
+    },
   ],
   port: [
     {
@@ -293,6 +378,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.68,
       maxLevel: 10,
       commerceSynergyPctPerLv: 6,
+    },
+    {
+      id: 'dry_dock',
+      name: tr('Cale sèche'),
+      description: tr('+2 % commerce et +2 % vitesse / niv.'),
+      effectLabel: tr('+2 % commerce et +2 % vitesse / niv.'),
+      baseCost: 108_000_000,
+      growth: 1.94,
+      maxLevel: 10,
+      commerceSynergyPctPerLv: 2,
+      speedPctPerLv: 2,
     },
   ],
   hospital: [
@@ -326,6 +422,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       defensePctPerLv: 3,
     },
+    {
+      id: 'telemedicine',
+      name: tr('Télémédecine'),
+      description: tr('+2 % population et +3 % revenus / niv.'),
+      effectLabel: tr('+2 % population et +3 % revenus / niv.'),
+      baseCost: 48_000_000_000,
+      growth: 2.02,
+      maxLevel: 10,
+      popPctPerLv: 2,
+      incomePctPerLv: 3,
+    },
   ],
   research: [
     {
@@ -357,6 +464,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.66,
       maxLevel: 10,
       incomePctPerLv: 18,
+    },
+    {
+      id: 'particle_lab',
+      name: tr('Accélérateur de particules'),
+      description: tr('+5 % recherche et +2 % vitesse / niv.'),
+      effectLabel: tr('+5 % recherche et +2 % vitesse / niv.'),
+      baseCost: 6_480_000_000_000,
+      growth: 2.06,
+      maxLevel: 10,
+      rpPctPerLv: 5,
+      speedPctPerLv: 2,
     },
   ],
   culture: [
@@ -390,6 +508,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       speedPctPerLv: 8,
     },
+    {
+      id: 'art_school',
+      name: tr('École des arts'),
+      description: tr('+2 % population et +3 % revenus / niv.'),
+      effectLabel: tr('+2 % population et +3 % revenus / niv.'),
+      baseCost: 110_000,
+      growth: 1.86,
+      maxLevel: 10,
+      popPctPerLv: 2,
+      incomePctPerLv: 3,
+    },
   ],
   stadium: [
     {
@@ -421,6 +550,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.62,
       maxLevel: 10,
       incomePctPerLv: 15,
+    },
+    {
+      id: 'fan_zone',
+      name: tr('Village des supporters'),
+      description: tr('+6 % revenus / niv.'),
+      effectLabel: tr('+6 % revenus / niv.'),
+      baseCost: 1_400_000,
+      growth: 1.90,
+      maxLevel: 10,
+      incomePctPerLv: 6,
     },
   ],
   park: [
@@ -454,6 +593,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       speedPctPerLv: 8,
     },
+    {
+      id: 'light_show',
+      name: tr('Spectacle nocturne'),
+      description: tr('+6 % revenus / niv.'),
+      effectLabel: tr('+6 % revenus / niv.'),
+      baseCost: 520_000_000,
+      growth: 1.96,
+      maxLevel: 10,
+      incomePctPerLv: 6,
+    },
   ],
   resort: [
     {
@@ -486,6 +635,16 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       maxLevel: 10,
       speedPctPerLv: 8,
     },
+    {
+      id: 'thermal_spa',
+      name: tr('Bains thermaux'),
+      description: tr('+4 % vitesse / niv.'),
+      effectLabel: tr('+4 % vitesse / niv.'),
+      baseCost: 10_500_000_000,
+      growth: 2.00,
+      maxLevel: 10,
+      speedPctPerLv: 4,
+    },
   ],
   cityhall: [
     {
@@ -517,6 +676,17 @@ export const BUILDING_MODULES: Record<BuildingId, readonly BuildingModuleDefinit
       growth: 1.68,
       maxLevel: 10,
       speedPctPerLv: 8,
+    },
+    {
+      id: 'embassies',
+      name: tr('Quartier des ambassades'),
+      description: tr('+4 % revenus et +1 % vitesse / niv.'),
+      effectLabel: tr('+4 % revenus et +1 % vitesse / niv.'),
+      baseCost: 40_000_000_000_000,
+      growth: 2.10,
+      maxLevel: 10,
+      incomePctPerLv: 4,
+      speedPctPerLv: 1,
     },
   ],
 };

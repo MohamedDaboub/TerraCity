@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Gift,
   House,
   X,
   Trophy,
@@ -18,6 +17,7 @@ import { formatMultiplier, formatMoney, formatPopulation } from '../engine/forma
 import { getPopulation, getEraProgress } from '../engine/formulas';
 import { getMapDefinition } from '../maps/mapsRegistry';
 import { useCityStore } from '../store/useCityStore';
+import { MedalArt } from './components/Medal';
 import { TrophyList } from './modals/MissionsModal';
 import { BuildingThumbnail } from './components/BuildingThumbnail';
 import './profile.css';
@@ -130,7 +130,7 @@ export function Profile({ close, home }: { close: () => void; home: () => void }
               ))}
               {next && (
                 <button className="next-medal" onClick={() => setTab(2)}>
-                  <Gift size={22} />
+                  <MedalArt id={next.id} />
                   <span>
                     <small>{ready ? tr('Récupérer') : tr('Prochain succès')}</small>
                     {next.title}

@@ -2,7 +2,7 @@ import { tr } from '@/i18n';
 import { version } from '../../../../package.json';
 import type { CitySaveData } from '../types';
 
-export const APP_VERSION = version;
+export const APP_VERSION = version.replace('-patch.', '.');
 export const worlds = [
   {
     id: 'earth',

@@ -86,7 +86,7 @@ const walletSchema = z
   .refine((w) => w.lifetimeEarned >= w.coins);
 const v1 = z.strictObject({
   schemaVersion: z.literal(1),
-  appVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+  appVersion: z.string().regex(/^\d+\.\d+\.\d+(?:\.[1-9]\d*)?$/),
   activeWorld: z.literal('earth'),
   worlds: z.strictObject({ earth }),
   shared: z

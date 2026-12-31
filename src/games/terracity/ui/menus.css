@@ -750,10 +750,36 @@
 
 .trophy-list{display:grid;gap:12px;padding-bottom:24px}
 .trophy-list article{padding:16px}
-.trophy-total{background:#0d3548;color:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:34px 1fr;gap:4px 10px}
-.trophy-total svg{color:#ffcb54;grid-row:span 2;align-self:center}
+.trophy-total{background:#0d3548;color:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.trophy-total .medal-art{width:52px;grid-row:span 2;align-self:center}
 .trophy-total strong{font-size:19px;font-weight:950}
 .trophy-total p{font-size:13px;color:#d1ede9}
 .trophy-list bdi{font-size:13px;font-weight:850}
 
 .building-stages{display:flex;gap:3px;margin-top:5px}.building-stages i{height:4px;flex:1;background:#d1dfd9;border-radius:4px}.building-stages .done{background:#008678}
+
+.medal-art {
+  display:block;
+  flex:none;
+  width:clamp(48px,15vw,66px);
+  aspect-ratio:1;
+  background: url('/terracity/medals.webp') no-repeat;
+  background-size:400% 400%;
+  clip-path:circle(46.5%);
+}
+.next-medal .medal-art {width:40px}
+.medal-summary {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:9px;
+}
+.medal-summary .row {gap:3px;font-size:13px}
+.medal-summary h3 {line-height:1.2;overflow-wrap:anywhere}
+.medal-summary p {margin-top:4px;line-height:1.3}
+@media(max-width:365px) {
+  .trophy-list article {padding:10px}
+  .medal-summary {gap:5px}
+  .medal-summary h3 {font-size:15px}
+  .medal-summary .sub {font-size:12px}
+}

@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK + AAB
 on:
   workflow_dispatch:
     inputs:
@@ -47,11 +47,11 @@ jobs:
           import fs from 'node:fs';
           const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           const e = process.env;
-          const name = e.REQUEST_VERSION || p.version;
+          const name = e.REQUEST_VERSION || p.version.replace('-patch.', '.');
           const code = 8 + Number(e.GITHUB_RUN_NUMBER);
-          if (!/^\d+\.\d+\.\d+$/.test(name) || !Number.isSafeInteger(code) || code < 1 || code > 2100000000) throw Error('Version invalide');
+          if (!/^\d+\.\d+\.\d+(?:\.[1-9]\d*)?$/.test(name) || !Number.isSafeInteger(code) || code < 1 || code > 2100000000) throw Error('Version invalide');
           console.log('Version Android', name, code);
-          p.version = name;
+          p.version = name.replace(/^(\d+\.\d+\.\d+)\.(\d+)$/, '$1-patch.$2');
           p.versionCode = code;
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2));
           fs.appendFileSync(e.GITHUB_OUTPUT, 'version=' + name + '\n');
@@ -90,7 +90,7 @@ jobs:
       - name: Compiler la variante release
         if: env.MODE != 'debug'
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
       - name: Signer et vérifier la release
         if: env.MODE != 'debug'
         env:
@@ -125,12 +125,19 @@ jobs:
           head -1 "$RUNNER_TEMP/manifest.txt"
           grep -F "package: name='$package'" "$RUNNER_TEMP/manifest.txt"
           grep -F "versionCode='$((8 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/manifest.txt"
+          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/manifest.txt"
+          aab="apk/TerraCity-v$VERSION-$MODE.aab"
+          jarsigner -keystore "$key" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD -signedjar "$aab" android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          jarsigner -verify "$aab"
+          java scripts/VerifyBundle.java "$aab" "$expected"
       - name: Publier la release signée
         if: env.MODE != 'debug'
         uses: actions/upload-artifact@v6
         with:
           name: TerraCity-v${{ env.VERSION }}-${{ env.MODE }}
-          path: apk/*-${{ env.MODE }}.apk
+          path: |
+            apk/*-${{ env.MODE }}.apk
+            apk/*-${{ env.MODE }}.aab
           if-no-files-found: error
 
   publish:
@@ -144,7 +151,7 @@ jobs:
         with:
           name: TerraCity-v${{ needs.apk.outputs.version }}-release
           path: apk
-      - name: Publier l’APK signé sur GitHub Releases
+      - name: Publier l’APK et l’AAB signés sur GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -152,7 +159,8 @@ jobs:
         run: |
           set -euo pipefail
           file="apk/TerraCity-v$VERSION-release.apk"
-          test -s "$file"
+          bundle="apk/TerraCity-v$VERSION-release.aab"
+          test -s "$file" && test -s "$bundle" || exit 1
           tag="v$VERSION"
           # Garder les anciennes versions et leurs binaires. Une relance du même build est idempotente.
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -162,15 +170,18 @@ jobs:
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-            gh release upload "$tag" "$file" --clobber
+            gh release upload "$tag" "$file" "$bundle" --clobber
             exit 0
           fi
           printf '%s\n\n' "Téléchargez **TerraCity-v$VERSION-release.apk** ci-dessous." "Installez cette mise à jour sur TerraCity Stable sans désinstaller le jeu. Depuis TerraCity Idle, transférez votre partie une fois via Sauvegarde & transfert." "Code Android $((8 + GITHUB_RUN_NUMBER)) · SHA-256 du fichier $(sha256sum "$file" | cut -d' ' -f1)" > notes.md
-          if [[ "$VERSION" == 0.8.1 ]]; then
+          printf '%s\n\n' "Pour Google Play Console, utilisez **TerraCity-v$VERSION-release.aab**. SHA-256 $(sha256sum "$bundle" | cut -d' ' -f1)" >> notes.md
+          if [[ "$VERSION" == 0.8.3.1 ]]; then
+            printf '%s\n' '## Nouveautés de la 0.8.3.1' '- 14 médailles illustrées dans les succès et le profil.' '- Un quatrième module de 10 niveaux pour chacun des 16 bâtiments.' >> notes.md
+          elif [[ "$VERSION" == 0.8.1 ]]; then
             printf '%s\n' '## Nouveautés de la 0.8.1' '- Nouvelle rive avec 16 îlots et accès rapide sur la carte.' '- Six évolutions par secteur et cinq étapes entre deux transformations.' '- 14 succès permanents avec récompenses et bonus vidéo facultatif.' '- Niveaux plus lisibles et progression économique rééquilibrée.' >> notes.md
           elif [[ "$VERSION" == 0.8.2 ]]; then
             printf '%s\n' '## Nouveautés de la 0.8.2' '- Chaque bâtiment a sa propre courbe de prix. Le Capitole coûte 1 T puis 2 T.' '- Bonus de revenus et gains de prestige rééquilibrés pour prolonger la progression jusqu’au niveau 5 000.' '- Nouveau logo TerraCity sur Android et dans le jeu.' >> notes.md
           elif [[ "$VERSION" == 0.8.3 ]]; then
             printf '%s\n' '## Nouveautés de la 0.8.3' '- Profil accessible en haut de la carte, avec suivi des 16 bâtiments, records et récompenses des succès.' '- Progression plus longue après le niveau 100.' '- Rendement du prestige dégressif après +100 %. Les bonus de revenus des spécialistes sont désormais additionnés. Vos actions et vos spécialistes sont conservés, mais vos revenus peuvent diminuer.' >> notes.md
           fi
-          gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "TerraCity Stable $VERSION — La Terre" --notes-file notes.md --generate-notes
+          gh release create "$tag" "$file" "$bundle" --target "$GITHUB_SHA" --title "TerraCity Stable $VERSION — La Terre" --notes-file notes.md --generate-notes

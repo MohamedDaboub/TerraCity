@@ -4,7 +4,7 @@ import { Lock, ChevronDown, Users, X } from 'lucide-react';
 import { BUILDINGS } from '../config/buildings';
 import { MANAGERS } from '../config/managers';
 import { BUILDING_MODULES, getModuleUpgradeCost } from '../config/modules';
-import { getSpecialistMultiplier, SPECIALIST_BY_ID } from '../config/specialists';
+import { formatSpecialistIncome, getSpecialistMultiplier, SPECIALIST_BY_ID } from '../config/specialists';
 import { formatMoney, formatMultiplier, formatRate } from '../engine/format';
 import {
   phaseAt,
@@ -169,7 +169,7 @@ export function BuildingQuickCard() {
                         size="xs"
                         frame={rarityToFrame(person.rarity)}
                       />
-                      {formatMultiplier(getSpecialistMultiplier(sp.id, sp.rank))}
+                      <bdi>{formatSpecialistIncome(getSpecialistMultiplier(sp.id, sp.rank))}</bdi>
                     </>
                   ) : (
                     <>

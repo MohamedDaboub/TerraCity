@@ -181,6 +181,14 @@ export function getSpecialistMultiplier(id: string, rank: number): number {
   return Math.round(scaled * 100) / 100;
 }
 
+// Income bonuses add to prestige. Research points keep the original multiplier.
+export function specialistIncomeBonus(multiplier:number) {
+  return Math.log(multiplier);
+}
+export function formatSpecialistIncome(multiplier:number) {
+  return '+'+Math.round(100*specialistIncomeBonus(multiplier))+'%';
+}
+
 export function getCopiesForNextRank(rank: number): number {
   return Math.max(2, rank + 1);
 }
@@ -205,14 +213,14 @@ export function getDropRateBreakdown(minRarity: SpecialistRarity = 'common'): {
   }));
 }
 
-export function rollSpecialist(minRarity: SpecialistRarity = 'common'): SpecialistDefinition {
+export function rollSpecialist(minRarity: SpecialistRarity = 'common', random = Math.random): SpecialistDefinition {
   const allowedOrder: SpecialistRarity[] = ['common', 'rare', 'epic', 'legendary'];
   const minIdx = allowedOrder.indexOf(minRarity);
   const candidates = SPECIALISTS.filter(
     (s) => allowedOrder.indexOf(s.rarity) >= minIdx
   );
   const totalWeight = candidates.reduce((acc, s) => acc + RARITY_META[s.rarity].pullWeight, 0);
-  let ticket = Math.random() * totalWeight;
+  let ticket = random() * totalWeight;
 
   for (const s of candidates) {
     ticket -= RARITY_META[s.rarity].pullWeight;

@@ -38,9 +38,9 @@ export const PRESTIGE_UPGRADES: readonly PrestigeUpgradeDefinition[] = [
   {
     id: 'share_boost_12',
     name: tr("Dividende Majoré"),
-    description: tr("Augmente le bonus permanent de chaque Action d’État de +10 % à +12 %."),
+    description: tr("Le bonus initial par action passe de 10 % à 12 %."),
     costShares: 35,
-    effectLabel: tr("+12 % / Action"),
+    effectLabel: tr("+12 % par action au départ"),
     accentHex: '#8B5CF6',
   },
 ] as const;
@@ -48,7 +48,6 @@ export const PRESTIGE_UPGRADES: readonly PrestigeUpgradeDefinition[] = [
 export function calculateClaimableShares(runEarned: number): number {
   if (!Number.isFinite(runEarned) || runEarned < PRESTIGE_UNLOCK_RUN_EARNED) return 0;
   // Five shares at the first million, then five more per tenfold increase.
-  // Existing shares and the dividend per share never change.
   return Math.floor(5 + 5 * Math.log10(runEarned / PRESTIGE_UNLOCK_RUN_EARNED));
 }
 
@@ -57,5 +56,6 @@ export function getPrestigeMultiplier(
   unlockedPerks: readonly string[]
 ): number {
   const perShare = unlockedPerks.includes('share_boost_12') ? 0.12 : 0.1;
-  return 1 + Math.max(0, totalShares) * perShare;
+  const bonus = Math.max(0,totalShares)*perShare;
+  return bonus<=1 ? 1+bonus : 2+1.6*Math.log1p((bonus-1)/1.6);
 }

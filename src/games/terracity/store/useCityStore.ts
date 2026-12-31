@@ -519,12 +519,13 @@ function settleAbsence(state: CityStoreState, startMs: number, now: number) {
   };
 }
 
-function grantSpecialist(
+export function grantSpecialist(
   current: Record<string, OwnedSpecialist>,
   minRarity: SpecialistRarity,
-  sourceLabel: string
+  sourceLabel: string,
+  random = Math.random
 ): { next: Record<string, OwnedSpecialist>; reveal: ChestRevealResult } {
-  const rolled = rollSpecialist(minRarity);
+  const rolled = rollSpecialist(minRarity, random);
   const existing = current[rolled.id];
   if (!existing) {
     return {

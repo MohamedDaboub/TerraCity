@@ -186,9 +186,10 @@ function PeriodGoals({ period }: { period: Period }) {
   );
 }
 
-function TrophyList() {
+export function TrophyList() {
   const best = useCityStore((s) => s.records);
   const claimed = useCityStore((s) => s.claimedAchievements);
+  const unlocked = claimed.length + readyAchievements(best,claimed);
   const collect = useCityStore((s) => s.claimAchievement);
   const busy = useCityStore((s) => s.isAdLoading);
   const score = (a: Trophy) => (claimed.includes(a.id) ? 2 : (best[a.key] ?? 0) >= a.target ? 0 : 1);
@@ -197,7 +198,7 @@ function TrophyList() {
       <div className="trophy-total">
         <TrophyIcon size={28} />
         <strong>
-          {tr('Succès')} · {claimed.length}/{achievements.length}
+          {tr('Succès')} · {unlocked}/{achievements.length}
         </strong>
         <p>{tr('Les records restent après le prestige.')}</p>
       </div>

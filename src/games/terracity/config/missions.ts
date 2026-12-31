@@ -79,7 +79,7 @@ export const MISSIONS: readonly MissionDefinition[] = [
   {
     id: 'assign_specialist',
     title: tr("3. Équiper un Spécialiste"),
-    description: tr("Affectez 1 Spécialiste (×1,5..×20) à un bâtiment."),
+    description: tr("Affectez un spécialiste à un bâtiment."),
     rewardKind: 'chest',
     rewardAmount: 1,
     target: 1,

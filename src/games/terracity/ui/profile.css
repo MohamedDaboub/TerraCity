@@ -1,0 +1,158 @@
+.mayor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  width: min(460px, 96%);
+  height: min(740px, 92dvh);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+}
+.mayor::backdrop {
+  background: #062238a6;
+  backdrop-filter: blur(4px);
+}
+.mayor .drawer {
+  height: 100%;
+  max-height: 100%;
+}
+.mayor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 14px;
+  color: white;
+  background:
+    linear-gradient(90deg, #09283efc 5%, #0d344bed 45%, #10334940),
+    url(/terracity/coast.webp) center 52% / cover;
+}
+[dir='rtl'] .mayor-head {
+  background-image:
+    linear-gradient(-90deg, #09283efc 5%, #0d344bed 45%, #10334940), url(/terracity/coast.webp);
+}
+.mayor-head img {
+  border-radius: 18px;
+  border: 2px solid #ffcf69;
+}
+.mayor-head h2 {
+  color: #ffda82;
+  font-size: 13px;
+  font-weight: 900;
+}
+.mayor-head strong {
+  font-size: 19px;
+  font-weight: 1000;
+  line-height: 1.2;
+}
+.mayor-head p,
+.mayor-home,
+.stat-entry span,
+.city-districts > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mayor-head p {
+  font-size: 13px;
+  font-weight: 700;
+}
+.mayor-head .close-sheet {
+  margin-inline-start: auto;
+  align-self: start;
+  background: #103349da;
+  color: white;
+}
+.mayor .sections {
+  justify-content: space-evenly;
+}
+.mayor .sections button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 2px;
+}
+.mayor .sections i {
+  background: #e87426;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+}
+.mayor .listing {
+  background: #fffefa;
+  padding: 16px;
+}
+.city-goal {
+  padding: 14px;
+  background: #e4f4ed;
+  color: #006654;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 900;
+}
+.city-goal .meter {
+  background: #c1dfd4;
+  margin-top: 10px;
+  height: 9px;
+}
+.mayor .stat-entry {
+  margin: 0;
+}
+.stat-entry h3 {
+  margin-top: 16px;
+  font-weight: 1000;
+  font-size: 17px;
+}
+.stat-entry span,
+.city-districts > div {
+  border-bottom: 1px solid #e1e9e6;
+  min-height: 44px;
+  font-weight: 750;
+  font-size: 14px;
+}
+.stat-entry svg,
+.city-districts bdi {
+  color: var(--green);
+}
+.stat-entry bdi {
+  margin-inline-start: auto;
+  font-weight: 950;
+  white-space: nowrap;
+}
+.city-districts .building-art {
+  width: 53px;
+  margin-block: 5px;
+}
+.city-districts bdi {
+  font-weight: 950;
+}
+.mayor-home {
+  justify-content: center;
+  min-height: 49px;
+  font-weight: 900;
+  color: var(--ocean);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.next-medal {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 12px;
+  width: 100%;
+  background: #fff2ce;
+  color: #74431a;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 900;
+  font-size: 15px;
+}
+.next-medal small {
+  display: block;
+  font-weight: 750;
+}
+.next-medal bdi {
+  margin-inline-start: auto;
+}

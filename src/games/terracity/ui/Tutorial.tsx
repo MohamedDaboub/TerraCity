@@ -22,7 +22,7 @@ const lessons = [
   [
     '[data-nav="team"]',
     tr("Entourez-vous"),
-    tr("Les managers récoltent automatiquement et ont un pouvoir à activer. Affectez des spécialistes pour multiplier les revenus de ×1,5 à ×20."),
+    tr("Les managers collectent les gains automatiquement. Les bonus de revenus des spécialistes s’ajoutent à ceux du prestige."),
   ],
   [
     '.map-tools',
@@ -32,7 +32,7 @@ const lessons = [
   [
     '[data-nav="research"]',
     tr("Investissez dans l’avenir"),
-    tr("En bourse, réinitialisez votre ville pour gagner des actions. Chacune ajoute 10 % à vie, pour viser le trillion puis la Lune et Mars."),
+    tr("Le prestige relance votre ville et vous donne des actions. Leur bonus permanent augmente plus lentement après +100 %."),
   ],
 ] as const;
 export function Tutorial({ close }: { close: () => void }) {

@@ -4,7 +4,7 @@ import { MANAGERS } from '../config/managers';
 import type { ManagerPowerRuntime, BoostMultiplierValue } from '../types';
 import { BUILDING_ORDER, BUILDINGS } from '../config/buildings';
 import { BUILDING_MODULES } from '../config/modules';
-import { getSpecialistMultiplier } from '../config/specialists';
+import { getSpecialistMultiplier, specialistIncomeBonus } from '../config/specialists';
 import type {
   BuildingBooleans,
   BuildingId,
@@ -424,7 +424,9 @@ export function getUpgradeCost(
               (1 + Math.max(0, ramp - 5) * 0.012) *
               Math.max(1, n / 80) ** exponent -
               1));
-  return Math.max(1, Math.floor(raw));
+  // Gradual surcharge after level 100, capped at 20% from level 5000.
+  const lateCost = 1 + 0.2 * Math.min(1, Math.max(0, (n - 100) / 4900));
+  return Math.max(1, Math.floor(raw * lateCost));
 }
 
 type Powers = Record<BuildingId, ManagerPowerRuntime>;
@@ -648,18 +650,18 @@ export function getBuildingCycleBreakdown(params: {
         : buildingId === 'park'
           ? 1 + tourism(levels.business) / 2 + tourism(levels.port) / 2
           : 1;
+  const teamBonus = prestigeMult + specialistIncomeBonus(specialistMult);
   const totalMultiplier =
     visitors *
     milestoneMult *
     moduleMult *
-    specialistMult *
+    teamBonus *
     defenseMult *
     researchMult *
     cityHallMult *
     transportMult *
     regionalIncomeMult *
     powerMult *
-    prestigeMult *
     managerIncomeMult *
     boostMultiplier *
     eventIncomeMultiplier;

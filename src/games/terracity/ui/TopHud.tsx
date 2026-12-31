@@ -1,5 +1,5 @@
 import { tr } from '@/i18n';
-import { House } from 'lucide-react';
+import { CircleUserRound } from 'lucide-react';
 import { GameIcon } from './components/BuildingThumbnail';
 import {
   ChevronDown,
@@ -23,7 +23,7 @@ import {
 import { getMapDefinition } from '../maps/mapsRegistry';
 import { AD_GLOBAL_BOOST_MAX_SEC, useCityStore } from '../store/useCityStore';
 
-export function TopHud({ home }: { home: () => void }) {
+export function TopHud({ profile }: { profile: () => void }) {
   const budget = useCityStore((s) => s.budget);
   const researchPoints = useCityStore((s) => s.researchPoints);
   const levels = useCityStore((s) => s.levels);
@@ -69,8 +69,8 @@ export function TopHud({ home }: { home: () => void }) {
   return (
     <header className="city-hud safe-top">
       <div className="hud-main">
-        <button className="home-key" aria-label={tr("Accueil")} onClick={home}>
-          <House size={21} />
+        <button className="home-key" aria-label={tr("Mon profil")} onClick={profile}>
+          <CircleUserRound size={27} />
         </button>
         <button className="era" onClick={() => setActiveTab('research')}>
           <strong>{era.shortName}</strong>

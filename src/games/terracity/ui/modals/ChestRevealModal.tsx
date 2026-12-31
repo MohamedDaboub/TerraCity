@@ -1,7 +1,7 @@
 import { tr } from '@/i18n';
 import { Star } from 'lucide-react';
-import { getSpecialistMultiplier, RARITY_META, SPECIALIST_BY_ID } from '../../config/specialists';
-import { formatMultiplier } from '../../engine/format';
+import { formatSpecialistIncome, getSpecialistMultiplier, RARITY_META, SPECIALIST_BY_ID } from '../../config/specialists';
+
 import { useCityStore } from '../../store/useCityStore';
 import { CharacterPortrait, rarityToFrame } from '../components/CharacterPortrait';
 
@@ -44,12 +44,12 @@ export function ChestRevealModal() {
 
         <div className="mt-3 inline-flex items-center gap-1 rounded-2xl bg-amber-100 px-4 py-2 text-amber-800">
           <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
-          <span className="font-display tabular-nums text-xl font-extrabold">{formatMultiplier(mult)}</span>
+          <span className="font-display tabular-nums text-xl font-extrabold"><bdi>{formatSpecialistIncome(mult)}</bdi></span>
         </div>
 
         {reveal.isDuplicate && (
           <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[12px] font-bold text-emerald-700">
-            {tr("Doublon ! Rang")} {reveal.newRank} {tr("atteint (+25 % multiplicateur).")}
+            {tr("Doublon ! Rang")} {reveal.newRank}
           </p>
         )}
 

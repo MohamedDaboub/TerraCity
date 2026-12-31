@@ -51,7 +51,7 @@ export function PrestigeView() {
               </strong>
             </p>
             <p>
-              {tr('Chaque action ajoute')} {perSharePct} {tr('% à vie.')}
+              {tr('Bonus initial de {} % par action, puis rendement dégressif après +100 %.',perSharePct)}
             </p>
           </div>
         </div>

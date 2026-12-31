@@ -9,11 +9,11 @@ import {
   getCashRecruitCost,
   getCopiesForNextRank,
   getDropRateBreakdown,
-  getSpecialistMultiplier,
+  formatSpecialistIncome, getSpecialistMultiplier,
   RARITY_META,
   SPECIALIST_BY_ID,
 } from '../../config/specialists';
-import { formatMoney, formatMultiplier, formatTimer } from '../../engine/format';
+import { formatMoney, formatTimer } from '../../engine/format';
 import { getUnlockedSpecialistSlots, HUB_EPIC_CHEST_COST } from '../../engine/formulas';
 import { SUPREME_CHEST_HUB_COST, useCityStore } from '../../store/useCityStore';
 
@@ -71,7 +71,7 @@ export function TeamPage() {
           <p>
             {subTab === 'managers'
               ? tr("Les managers récoltent les revenus en continu.")
-              : tr("Affectez vos spécialistes pour multiplier les gains.")}
+              : tr("Les bonus de revenus s’ajoutent au prestige.")}
           </p>
         </div>
       </div>
@@ -208,7 +208,7 @@ export function TeamPage() {
                 className="action gold mt-2 w-full"
               >
                 <Star className="h-3.5 w-3.5 fill-slate-950" />
-                {tr("Légendaire ×20 ·")} {SUPREME_CHEST_HUB_COST} {tr("Hub")}
+                {tr("Légendaire ·")} {SUPREME_CHEST_HUB_COST} {tr("Hub")}
               </button>
             </div>
 
@@ -247,7 +247,7 @@ export function TeamPage() {
                           </span>
                         </div>
                       </div>
-                      <strong className="positive text-lg">{formatMultiplier(mult)}</strong>
+                      <strong className="positive text-lg"><bdi>{formatSpecialistIncome(mult)}</bdi></strong>
                     </div>
                     <div className="row mt-3">
                       <button className="action flex-1" onClick={() => setAssigningId(owned.id)}>

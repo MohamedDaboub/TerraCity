@@ -22,6 +22,7 @@ import { BuildingsPage } from './pages/BuildingsPage';
 import { ResearchPage } from './pages/ResearchPage';
 import { ShopHubPage } from './pages/ShopHubPage';
 import { TeamPage } from './pages/TeamPage';
+import { Profile } from './Profile';
 import { TopHud } from './TopHud';
 import { VipOfferButton } from './VipOfferButton';
 
@@ -29,6 +30,7 @@ const TICK_INTERVAL_MS = 200;
 
 export function TerraCityGame() {
   const [home, setHome] = useState(true);
+  const [profile,setProfile] = useState(false);
   const [tutorial, setTutorial] = useState(false);
   function play(guide = false) {
     const game = useCityStore.getState();
@@ -104,7 +106,7 @@ export function TerraCityGame() {
         )}
 
         {/* HUD supérieur léger partagé sur toutes les pages */}
-        <TopHud home={() => setHome(true)} />
+        <TopHud profile={() => setProfile(true)} />
 
         {/* Bannière discrète d'intégrité anti-triche */}
         {integrityWarning && (
@@ -169,6 +171,7 @@ export function TerraCityGame() {
         <Tutorial close={() => setTutorial(false)} />
       ) : (
         <>
+          {profile && <Profile close={()=>setProfile(false)} home={()=>{setProfile(false);setHome(true)}}/>}
           <EraUpModal />
           <OfflineModal />
           <ChestRevealModal />

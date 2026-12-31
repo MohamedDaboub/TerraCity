@@ -303,7 +303,7 @@ export function ShopHubPage() {
                   <p className="sub mt-1">
                     {chest.rates.length
                       ? chest.rates.map((r) => r.label + ' ' + r.pct + ' %').join(' · ')
-                      : tr("Légendaire 100 % · ×20 garanti")}
+                      : tr("Spécialiste légendaire garanti")}
                   </p>
                 </div>
                 <button className="action gold min-w-[90px]" disabled={chest.disabled} onClick={chest.open}>
